@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="地球Online">
-<meta name="theme-color" content="#0a0a0f">
+<meta name="theme-color" content="#080C14">
 <meta name="description" content="将人生经历化为游戏成就，和朋友们一起探索地球Online的每个里程碑">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -18,38 +18,38 @@
 <style>
 /* ===== CSS 变量 / 主题 ===== */
 :root {
-  --bg: #0a0a0f;
-  --bg-secondary: #12121a;
-  --card-bg: #1a1a28;
-  --card-bg-unlocked: #1a1a2e;
-  --text: #e0e0e0;
-  --text-dim: #8888a0;
-  --text-bright: #ffffff;
-  --accent: #00e5ff;
-  --accent-glow: rgba(0, 229, 255, 0.3);
-  --border: #2a2a3a;
-  --border-unlocked: #4a4a6a;
-  --radius: 12px;
-  --radius-sm: 8px;
+  --bg: #080C14;
+  --bg-secondary: #0E1320;
+  --card-bg: #131924;
+  --card-bg-unlocked: #161E2E;
+  --text: #D4C8B8;
+  --text-dim: #8A7E6E;
+  --text-bright: #F5EDDF;
+  --accent: #D4A843;
+  --accent-glow: rgba(212, 168, 67, 0.25);
+  --border: #2A2218;
+  --border-unlocked: #5A4A2E;
+  --radius: 10px;
+  --radius-sm: 6px;
   --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   --compare-me: #4ade80;
-  --compare-friend: #fbbf24;
+  --compare-friend: #e6b84d;
   --compare-both: #60a5fa;
-  --challenge: #f472b6;
+  --challenge: #c0845c;
 
-  /* 稀有度颜色 */
-  --common: #4ade80;
-  --common-bg: rgba(74, 222, 128, 0.1);
-  --common-border: rgba(74, 222, 128, 0.3);
-  --rare: #60a5fa;
-  --rare-bg: rgba(96, 165, 250, 0.1);
-  --rare-border: rgba(96, 165, 250, 0.3);
-  --epic: #c084fc;
-  --epic-bg: rgba(192, 132, 252, 0.1);
-  --epic-border: rgba(192, 132, 252, 0.3);
-  --legendary: #fbbf24;
-  --legendary-bg: rgba(251, 191, 36, 0.1);
-  --legendary-border: rgba(251, 191, 36, 0.3);
+  /* 稀有度颜色 — 暖色系 */
+  --common: #7A9A6E;
+  --common-bg: rgba(122, 154, 110, 0.12);
+  --common-border: rgba(122, 154, 110, 0.3);
+  --rare: #6B99C4;
+  --rare-bg: rgba(107, 153, 196, 0.12);
+  --rare-border: rgba(107, 153, 196, 0.3);
+  --epic: #A07AB8;
+  --epic-bg: rgba(160, 122, 184, 0.12);
+  --epic-border: rgba(160, 122, 184, 0.3);
+  --legendary: #D4A843;
+  --legendary-bg: rgba(212, 168, 67, 0.15);
+  --legendary-border: rgba(212, 168, 67, 0.35);
 }
 
 /* ===== 全局重置 ===== */
@@ -79,7 +79,7 @@ body::before {
 /* ===== 安装 Banner ===== */
 .install-banner {
   display: none;
-  background: linear-gradient(135deg, #1a1a2e, #1e1e35);
+  background: linear-gradient(135deg, #1C1A12, #221E16);
   border: 1px solid var(--accent);
   border-radius: var(--radius);
   padding: 14px 20px;
@@ -110,7 +110,7 @@ body::before {
 .header-icon { font-size: 56px; display: block; margin-bottom: 8px; animation: float 3s ease-in-out infinite; }
 .header h1 {
   font-size: 2.2em; font-weight: 900;
-  background: linear-gradient(135deg, var(--accent), #a78bfa, #f472b6);
+  background: linear-gradient(135deg, #D4A843, #C9952F, #E8C97A);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
   letter-spacing: 2px;
 }
@@ -173,7 +173,7 @@ body::before {
 .friend-card .fc-info { flex: 1; min-width: 0; }
 .friend-card .fc-name { font-weight: 700; color: var(--text-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .friend-card .fc-progress { font-size: 0.8em; color: var(--text-dim); margin-top: 2px; }
-.friend-card .fc-bar-outer { background: #1e1e30; border-radius: 6px; height: 4px; margin-top: 6px; overflow: hidden; }
+.friend-card .fc-bar-outer { background: #1E1A12; border-radius: 6px; height: 4px; margin-top: 6px; overflow: hidden; }
 .friend-card .fc-bar-inner { height: 100%; border-radius: 6px; background: var(--legendary); transition: width 0.5s; }
 .friend-card .fc-actions { display: flex; gap: 4px; }
 .friend-card .fc-btn {
@@ -198,10 +198,10 @@ body::before {
 .dash-card .label { color: var(--text-dim); font-size: 0.85em; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 2px; }
 .dash-card .value { font-size: 2em; font-weight: 700; color: var(--text-bright); }
 
-.progress-bar-outer { background: #1e1e30; border-radius: 20px; height: 12px; overflow: hidden; margin-top: 10px; }
+.progress-bar-outer { background: #1E1A12; border-radius: 20px; height: 12px; overflow: hidden; margin-top: 10px; }
 .progress-bar-inner {
   height: 100%; border-radius: 20px;
-  background: linear-gradient(90deg, var(--accent), #a78bfa);
+  background: linear-gradient(90deg, #C9952F, #D4A843, #E8C97A);
   transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); width: 0%;
 }
 
@@ -212,10 +212,10 @@ body::before {
   cursor: pointer; transition: var(--transition); border: 1px solid transparent;
 }
 .cat-mini:hover { border-color: var(--border); }
-.cat-mini.active { border-color: var(--accent); background: rgba(0,229,255,0.05); }
+.cat-mini.active { border-color: var(--accent); background: rgba(212,168,67,0.08); }
 .cat-mini .cat-icon { font-size: 1.2em; }
 .cat-mini .cat-name { font-size: 0.7em; color: var(--text-dim); margin: 2px 0; }
-.cat-mini .cat-bar-outer { background: #1e1e30; border-radius: 10px; height: 4px; margin-top: 4px; overflow: hidden; }
+.cat-mini .cat-bar-outer { background: #1E1A12; border-radius: 10px; height: 4px; margin-top: 4px; overflow: hidden; }
 .cat-mini .cat-bar-inner { height: 100%; border-radius: 10px; background: var(--accent); transition: width 0.5s; }
 
 .rarity-stats { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -334,9 +334,9 @@ body::before {
 }
 .achievement-card.just-unlocked { animation: unlock-pulse 0.6s ease-out; }
 @keyframes unlock-pulse {
-  0% { transform: scale(1); box-shadow: 0 0 0 rgba(0,229,255,0); }
-  50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(0,229,255,0.4); }
-  100% { transform: scale(1); box-shadow: 0 0 0 rgba(0,229,255,0); }
+  0% { transform: scale(1); box-shadow: 0 0 0 rgba(212,168,67,0); }
+  50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(212,168,67,0.4); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(212,168,67,0); }
 }
 
 /* ===== 卡片挑战标记 ===== */
@@ -660,7 +660,7 @@ const CATEGORIES = [
   { key: 'romance',      name: '情缘邂逅', icon: '💕', color: '#f472b6' },
   { key: 'dailylife',    name: '生活百态', icon: '🏠', color: '#34d399' },
   { key: 'travel',       name: '环游世界', icon: '✈️', color: '#38bdf8' },
-  { key: 'skills',       name: '技能大师', icon: '🎯', color: '#a78bfa' },
+  { key: 'skills',       name: '技能大师', icon: '🎯', color: '#C9952F' },
   { key: 'social',       name: '社交达人', icon: '🎉', color: '#fb923c' },
   { key: 'health',       name: '健康管理', icon: '💪', color: '#f87171' },
 ];
