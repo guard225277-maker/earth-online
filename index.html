@@ -263,15 +263,22 @@ body::before {
 /* ===== 成就卡片 ===== */
 .achievement-card {
   background: var(--card-bg); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 18px 14px;
+  border-radius: 8px; padding: 20px 14px 16px;
   cursor: pointer; transition: var(--transition);
-  position: relative; overflow: hidden; text-align: center; user-select: none;
+  position: relative; overflow: visible; text-align: center; user-select: none;
 }
 .achievement-card::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  content: ''; position: absolute; top: -1px; left: 12px; right: 12px; height: 2px;
+  border-radius: 0 0 2px 2px;
   opacity: 0; transition: var(--transition);
 }
-.achievement-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.4); border-color: var(--border-unlocked); }
+.achievement-card::after {
+  content: ''; position: absolute; inset: -1px;
+  border-radius: 9px; border: 1px solid transparent;
+  transition: var(--transition); pointer-events: none; z-index: -1;
+}
+.achievement-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+.achievement-card:hover::after { border-color: rgba(212,168,67,0.2); }
 .achievement-card:active { transform: scale(0.97); }
 
 .achievement-card.rarity-common::before { background: var(--common); }
@@ -281,14 +288,15 @@ body::before {
 
 .achievement-card.unlocked { border-color: var(--border-unlocked); background: var(--card-bg-unlocked); }
 .achievement-card.unlocked::before { opacity: 1; }
-.achievement-card.unlocked.rarity-common { box-shadow: 0 0 15px var(--common-bg); }
-.achievement-card.unlocked.rarity-rare { box-shadow: 0 0 15px var(--rare-bg); }
-.achievement-card.unlocked.rarity-epic { box-shadow: 0 0 20px var(--epic-bg); }
-.achievement-card.unlocked.rarity-legendary { box-shadow: 0 0 25px var(--legendary-bg); animation: legendary-glow 2s ease-in-out infinite; }
+.achievement-card.unlocked::after { border-color: rgba(212,168,67,0.15); }
+.achievement-card.unlocked.rarity-common { box-shadow: 0 0 18px var(--common-bg); }
+.achievement-card.unlocked.rarity-rare { box-shadow: 0 0 18px var(--rare-bg); }
+.achievement-card.unlocked.rarity-epic { box-shadow: 0 0 22px var(--epic-bg); }
+.achievement-card.unlocked.rarity-legendary { box-shadow: 0 0 30px var(--legendary-bg); animation: legendary-glow 2.5s ease-in-out infinite; }
 
 /* 对比卡片着色 */
 .achievement-card.compare-me-only { border-color: var(--compare-me); box-shadow: 0 0 12px rgba(74,222,128,0.2); }
-.achievement-card.compare-friend-only { border-color: var(--compare-friend); box-shadow: 0 0 12px rgba(251,191,36,0.2); }
+.achievement-card.compare-friend-only { border-color: var(--compare-friend); box-shadow: 0 0 12px rgba(230,184,77,0.2); }
 .achievement-card.compare-both { border-color: var(--compare-both); box-shadow: 0 0 12px rgba(96,165,250,0.2); }
 .achievement-card.compare-neither { opacity: 0.3; }
 
@@ -297,35 +305,55 @@ body::before {
 .compare-legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
 @keyframes legendary-glow {
-  0%, 100% { box-shadow: 0 0 20px var(--legendary-bg); }
-  50% { box-shadow: 0 0 35px rgba(251,191,36,0.25); }
+  0%, 100% { box-shadow: 0 0 25px var(--legendary-bg); }
+  50% { box-shadow: 0 0 45px rgba(212,168,67,0.35); }
 }
 
-.achievement-card:not(.unlocked):not(.compare-me-only):not(.compare-friend-only):not(.compare-both):not(.compare-neither) .card-icon,
+/* 未解锁遮罩 */
+.achievement-card:not(.unlocked):not(.compare-me-only):not(.compare-friend-only):not(.compare-both):not(.compare-neither) .card-icon-wrap,
 .achievement-card:not(.unlocked):not(.compare-me-only):not(.compare-friend-only):not(.compare-both):not(.compare-neither) .card-name,
 .achievement-card:not(.unlocked):not(.compare-me-only):not(.compare-friend-only):not(.compare-both):not(.compare-neither) .card-desc {
-  opacity: 0.45; filter: grayscale(0.7);
+  opacity: 0.4; filter: grayscale(0.6);
 }
-.achievement-card:not(.unlocked):hover .card-icon,
+.achievement-card:not(.unlocked):hover .card-icon-wrap,
 .achievement-card:not(.unlocked):hover .card-name,
-.achievement-card:not(.unlocked):hover .card-desc { opacity: 0.7; }
+.achievement-card:not(.unlocked):hover .card-desc { opacity: 0.65; }
 
-.card-icon { font-size: 2.2em; display: block; margin-bottom: 8px; transition: var(--transition); }
-.achievement-card.unlocked .card-icon { animation: pop-in 0.4s ease-out; }
-.card-name { font-weight: 700; font-size: 0.95em; margin-bottom: 4px; color: var(--text-bright); }
-.card-desc { font-size: 0.75em; color: var(--text-dim); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* 图标容器 */
+.card-icon-wrap {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, rgba(212,168,67,0.12), rgba(200,150,50,0.04));
+  border: 1.5px solid rgba(212,168,67,0.18);
+  margin: 0 auto 10px; transition: var(--transition); position: relative;
+}
+.achievement-card:hover .card-icon-wrap { border-color: rgba(212,168,67,0.4); box-shadow: 0 0 20px rgba(212,168,67,0.1); }
+.achievement-card.unlocked .card-icon-wrap {
+  border-color: rgba(212,168,67,0.5);
+  background: linear-gradient(135deg, rgba(212,168,67,0.22), rgba(200,150,50,0.08));
+  box-shadow: 0 0 18px rgba(212,168,67,0.15);
+}
+.achievement-card.unlocked.rarity-common .card-icon-wrap { border-color: var(--common-border); background: linear-gradient(135deg, var(--common-bg), rgba(122,154,110,0.05)); box-shadow: 0 0 14px var(--common-bg); }
+.achievement-card.unlocked.rarity-rare .card-icon-wrap { border-color: var(--rare-border); background: linear-gradient(135deg, var(--rare-bg), rgba(107,153,196,0.05)); box-shadow: 0 0 14px var(--rare-bg); }
+.achievement-card.unlocked.rarity-epic .card-icon-wrap { border-color: var(--epic-border); background: linear-gradient(135deg, var(--epic-bg), rgba(160,122,184,0.05)); box-shadow: 0 0 16px var(--epic-bg); }
+.achievement-card.unlocked.rarity-legendary .card-icon-wrap { border-color: var(--legendary-border); background: linear-gradient(135deg, var(--legendary-bg), rgba(212,168,67,0.08)); box-shadow: 0 0 22px var(--legendary-bg); }
 
-.card-rarity { display: inline-block; font-size: 0.7em; padding: 2px 8px; border-radius: 10px; margin-top: 8px; font-weight: 600; letter-spacing: 1px; }
+.card-icon { font-size: 1.8em; display: block; transition: var(--transition); line-height: 1; }
+.achievement-card.unlocked .card-icon-wrap .card-icon { animation: pop-in 0.4s ease-out; }
+.card-name { font-weight: 700; font-size: 0.9em; margin-bottom: 3px; color: var(--text-bright); letter-spacing: 0.5px; }
+.card-desc { font-size: 0.72em; color: var(--text-dim); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.card-rarity { display: inline-block; font-size: 0.68em; padding: 2px 10px; border-radius: 10px; margin-top: 8px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
 .rarity-common .card-rarity { color: var(--common); background: var(--common-bg); }
 .rarity-rare .card-rarity { color: var(--rare); background: var(--rare-bg); }
 .rarity-epic .card-rarity { color: var(--epic); background: var(--epic-bg); }
 .rarity-legendary .card-rarity { color: var(--legendary); background: var(--legendary-bg); }
 
-.card-percent { font-size: 0.7em; color: var(--text-dim); margin-top: 4px; }
+.card-percent { font-size: 0.68em; color: var(--text-dim); margin-top: 3px; }
 
 .unlock-badge {
-  position: absolute; top: 8px; right: 8px;
-  font-size: 1em; opacity: 0; transform: scale(0); transition: var(--transition);
+  position: absolute; top: 6px; right: 8px;
+  font-size: 0.85em; opacity: 0; transform: scale(0); transition: var(--transition);
 }
 .achievement-card.unlocked .unlock-badge { opacity: 1; transform: scale(1); }
 
@@ -339,10 +367,10 @@ body::before {
   100% { transform: scale(1); box-shadow: 0 0 0 rgba(212,168,67,0); }
 }
 
-/* ===== 卡片挑战标记 ===== */
+/* 卡片挑战标记 */
 .card-challenge-badge {
-  position: absolute; top: 8px; left: 8px;
-  font-size: 0.8em; opacity: 0.9;
+  position: absolute; top: 6px; left: 8px;
+  font-size: 0.75em; opacity: 0.9;
 }
 
 /* ===== 弹窗 ===== */
@@ -1119,7 +1147,7 @@ function renderGrid() {
         <span class="unlock-badge">✅</span>
         ${hasChallenge ? '<span class="card-challenge-badge">⚔️</span>' : ''}
         ${statusIcon}
-        <span class="card-icon">${a.icon}</span>
+        <span class="card-icon-wrap"><span class="card-icon">${a.icon}</span></span>
         <div class="card-name">${a.name}</div>
         <div class="card-desc">${a.desc}</div>
         <span class="card-rarity">${rInfo.name}</span>
