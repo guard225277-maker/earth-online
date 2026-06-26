@@ -503,6 +503,7 @@ body::before {
     <p class="subtitle">E A R T H · O N L I N E</p>
     <div class="header-btns">
       <button class="btn-primary" onclick="openSharePanel()">🔗 分享我的成就</button>
+      <button class="btn-primary" onclick="openSyncPanel()" style="background:var(--legendary);border-color:var(--legendary)">🔄 同步到手机</button>
       <button onclick="openSharePanel('import')">📥 查看好友成就</button>
       <button onclick="openChallengePanel()">⚔️ 挑战</button>
       <button onclick="resetAll()">🔄 重置</button>
@@ -592,9 +593,12 @@ body::before {
       </div>
     </div>
     <div id="shareImportSection" style="display:none">
-      <p style="color:var(--text-dim);font-size:0.85em;margin-bottom:12px">粘贴好友的分享链接或分享码</p>
+      <p style="color:var(--text-dim);font-size:0.85em;margin-bottom:12px">粘贴好友的分享链接、分享码或同步链接</p>
       <input class="nickname-input" id="shareCodeInput" placeholder="粘贴分享链接或分享码...">
-      <button class="btn-toggle lock" onclick="importShareCode()" style="width:100%">👤 查看好友成就</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn-toggle unlock" onclick="importShareCode(false)" style="flex:1">👤 查看好友</button>
+        <button class="btn-toggle lock" onclick="importShareCode(true)" style="flex:1">🔄 同步到本设备</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1433,13 +1437,13 @@ let currentShareCode = '';
 function openSharePanel(mode) {
   sharePanelMode = mode || 'share';
   currentShareCode = '';
-  document.getElementById('shareTitle').textContent = sharePanelMode === 'import' ? '📥 查看好友成就' : '🔗 分享我的成就';
-  document.getElementById('shareNickSection').style.display = sharePanelMode === 'share' ? 'block' : 'none';
+  document.getElementById('shareTitle').textContent = sharePanelMode === 'import' ? '📥 查看好友成就' : sharePanelMode === 'sync' ? '🔄 同步到其他设备' : '🔗 分享我的成就';
+  document.getElementById('shareNickSection').style.display = (sharePanelMode === 'share' || sharePanelMode === 'sync') ? 'block' : 'none';
   document.getElementById('shareLinkSection').style.display = 'none';
   document.getElementById('shareImportSection').style.display = sharePanelMode === 'import' ? 'block' : 'none';
   document.getElementById('qrCanvas').style.display = 'none';
 
-  if (sharePanelMode === 'share') {
+  if (sharePanelMode === 'share' || sharePanelMode === 'sync') {
     document.getElementById('nicknameInput').value = myNickname;
     if (myNickname) generateShareCode();
   } else {
@@ -1447,6 +1451,21 @@ function openSharePanel(mode) {
   }
 
   document.getElementById('shareOverlay').classList.add('open');
+}
+
+function openSyncPanel() {
+  if (!myNickname) { openSharePanel('share'); showToast('请先设置昵称'); return; }
+  openSharePanel('sync');
+  // 自动生成二维码
+  setTimeout(() => {
+    if (currentShareCode) {
+      const canvas = document.getElementById('qrCanvas');
+      canvas.style.display = 'block';
+      canvas.width = 280; canvas.height = 280;
+      drawQRCode(canvas, document.getElementById('shareLinkInput').value);
+      document.getElementById('shareLinkSection').querySelector('p').textContent = '用另一台设备扫描二维码，或复制链接在另一台设备打开';
+    }
+  }, 300);
 }
 
 function closeSharePanel(e) {
@@ -1472,9 +1491,13 @@ function generateShareCode() {
 
   const unlockedIds = Object.keys(unlocked).filter(id => unlocked[id]);
   currentShareCode = ShareCode.encode(name, unlockedIds);
-  const url = getShareUrl(currentShareCode);
+  // 同步模式使用 sync 参数，分享模式使用 share 参数
+  const paramName = sharePanelMode === 'sync' ? 'sync' : 'share';
+  const url = new URL(window.location.href.split('?')[0]);
+  url.searchParams.set(paramName, currentShareCode);
+  const urlStr = url.toString();
 
-  document.getElementById('shareLinkInput').value = url;
+  document.getElementById('shareLinkInput').value = urlStr;
   document.getElementById('shareLinkSection').style.display = 'block';
   document.getElementById('qrCanvas').style.display = 'none';
 }
@@ -1507,14 +1530,15 @@ function generateQR() {
   showToast('📱 二维码已生成，截图分享给好友');
 }
 
-function importShareCode() {
+function importShareCode(forceMerge) {
   let input = document.getElementById('shareCodeInput').value.trim();
   if (!input) { showToast('请粘贴分享链接或分享码'); return; }
 
   // 尝试从 URL 中提取 share 参数
+  let originalInput = input;
   try {
     const url = new URL(input);
-    const code = url.searchParams.get('share');
+    const code = url.searchParams.get('share') || url.searchParams.get('sync');
     if (code) input = code;
   } catch {}
 
@@ -1522,7 +1546,25 @@ function importShareCode() {
   if (!data) { showToast('❌ 无效的分享码，请检查后重试'); return; }
 
   closeSharePanel();
-  enterFriendMode(data.nickname, data.unlockedIds, input);
+
+  // 判断是同步操作还是查看好友
+  if (forceMerge || sharePanelMode === 'sync' || (originalInput.includes('sync='))) {
+    // 智能合并：保留每项成就更早的解锁时间
+    let newCount = 0, updateCount = 0;
+    const newUnlockedIds = new Set(data.unlockedIds);
+    // 添加对方有但我没有的成就
+    newUnlockedIds.forEach(id => {
+      if (!unlocked[id]) { unlocked[id] = Date.now(); newCount++; }
+    });
+    saveUnlocked(unlocked);
+    ChallengeSystem.checkAll();
+    refreshAll();
+    refreshFriendsList();
+    showToast(`🔄 同步完成！新增 ${newCount} 个成就，当前共 ${getUnlockedCount()} 个`, 3000);
+  } else {
+    // 查看好友模式
+    enterFriendMode(data.nickname, data.unlockedIds, input);
+  }
 }
 
 // ============================================================
@@ -1846,7 +1888,25 @@ if ('serviceWorker' in navigator) {
 function parseURLParams() {
   const params = new URLSearchParams(window.location.search);
   const shareCode = params.get('share');
+  const syncCode = params.get('sync');
   const challengeCode = params.get('challenge');
+
+  if (syncCode) {
+    const data = ShareCode.decode(syncCode);
+    if (data) {
+      let newCount = 0;
+      const newUnlockedIds = new Set(data.unlockedIds);
+      newUnlockedIds.forEach(id => {
+        if (!unlocked[id]) { unlocked[id] = Date.now(); newCount++; }
+      });
+      saveUnlocked(unlocked);
+      ChallengeSystem.checkAll();
+      refreshAll();
+      refreshFriendsList();
+      showToast(`🔄 已从 ${data.nickname} 同步！新增 ${newCount} 个成就`, 3000);
+    }
+    window.history.replaceState({}, '', window.location.pathname);
+  }
 
   if (challengeCode) {
     const data = ChallengeSystem.parseChallenge(challengeCode);
