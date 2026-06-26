@@ -1,0 +1,21 @@
+{
+  "name": "地球Online · 成就系统",
+  "short_name": "地球Online",
+  "description": "将人生经历化为游戏成就，和朋友们一起探索地球Online的每个里程碑",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a0a0f",
+  "theme_color": "#0a0a0f",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["lifestyle", "social", "games"],
+  "lang": "zh-CN",
+  "dir": "ltr"
+}

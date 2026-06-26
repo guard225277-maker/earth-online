@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>地球Online · 成就系统</title>
+
+<!-- PWA Meta -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="地球Online">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="description" content="将人生经历化为游戏成就，和朋友们一起探索地球Online的每个里程碑">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg">
+
+<style>
+/* ===== CSS 变量 / 主题 ===== */
+:root {
+  --bg: #0a0a0f;
+  --bg-secondary: #12121a;
+  --card-bg: #1a1a28;
+  --card-bg-unlocked: #1a1a2e;
+  --text: #e0e0e0;
+  --text-dim: #8888a0;
+  --text-bright: #ffffff;
+  --accent: #00e5ff;
+  --accent-glow: rgba(0, 229, 255, 0.3);
+  --border: #2a2a3a;
+  --border-unlocked: #4a4a6a;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --compare-me: #4ade80;
+  --compare-friend: #fbbf24;
+  --compare-both: #60a5fa;
+  --challenge: #f472b6;
+
+  /* 稀有度颜色 */
+  --common: #4ade80;
+  --common-bg: rgba(74, 222, 128, 0.1);
+  --common-border: rgba(74, 222, 128, 0.3);
+  --rare: #60a5fa;
+  --rare-bg: rgba(96, 165, 250, 0.1);
+  --rare-border: rgba(96, 165, 250, 0.3);
+  --epic: #c084fc;
+  --epic-bg: rgba(192, 132, 252, 0.1);
+  --epic-border: rgba(192, 132, 252, 0.3);
+  --legendary: #fbbf24;
+  --legendary-bg: rgba(251, 191, 36, 0.1);
+  --legendary-border: rgba(251, 191, 36, 0.3);
+}
+
+/* ===== 全局重置 ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { max-width: 1200px; margin: 0 auto; padding: 20px; position: relative; z-index: 1; }
+
+/* ===== 安装 Banner ===== */
+.install-banner {
+  display: none;
+  background: linear-gradient(135deg, #1a1a2e, #1e1e35);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  margin-bottom: 16px;
+  align-items: center;
+  gap: 12px;
+  animation: slideDown 0.4s ease-out;
+}
+.install-banner.show { display: flex; }
+.install-banner .ib-text { flex: 1; font-size: 0.9em; }
+.install-banner .ib-text strong { color: var(--accent); }
+.install-banner .ib-btn {
+  padding: 8px 18px; border-radius: 20px; border: none;
+  background: var(--accent); color: #000; font-weight: 600;
+  cursor: pointer; font-size: 0.85em; white-space: nowrap;
+}
+.install-banner .ib-close {
+  background: none; border: none; color: var(--text-dim);
+  font-size: 1.2em; cursor: pointer; padding: 4px;
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== 头部 ===== */
+.header { text-align: center; padding: 40px 20px 20px; position: relative; }
+.header-icon { font-size: 56px; display: block; margin-bottom: 8px; animation: float 3s ease-in-out infinite; }
+.header h1 {
+  font-size: 2.2em; font-weight: 900;
+  background: linear-gradient(135deg, var(--accent), #a78bfa, #f472b6);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  letter-spacing: 2px;
+}
+.header .subtitle { color: var(--text-dim); font-size: 0.95em; margin-top: 4px; letter-spacing: 4px; }
+.header .header-btns { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.header .header-btns button {
+  padding: 6px 16px; border-radius: 20px; cursor: pointer;
+  background: transparent; color: var(--text-dim); border: 1px solid var(--border);
+  font-size: 0.8em; transition: var(--transition);
+}
+.header .header-btns button:hover { color: var(--text); border-color: var(--border-unlocked); }
+.header .header-btns .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+.header .header-btns .btn-primary:hover { box-shadow: 0 0 20px var(--accent-glow); }
+.header .my-nickname { color: var(--accent); font-size: 0.85em; margin-top: 6px; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* ===== 好友信息栏 ===== */
+.friend-bar {
+  display: none; align-items: center; gap: 12px;
+  background: var(--card-bg); border: 1px solid var(--legendary-border);
+  border-radius: var(--radius); padding: 12px 18px; margin-bottom: 16px;
+  animation: slideDown 0.3s ease-out;
+}
+.friend-bar.show { display: flex; }
+.friend-bar .fb-avatar { font-size: 2em; }
+.friend-bar .fb-info { flex: 1; }
+.friend-bar .fb-name { font-weight: 700; color: var(--legendary); }
+.friend-bar .fb-stats { font-size: 0.8em; color: var(--text-dim); }
+.friend-bar button {
+  padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border);
+  background: transparent; color: var(--text); cursor: pointer;
+  font-size: 0.8em; transition: var(--transition);
+}
+.friend-bar button:hover { border-color: var(--legendary); color: var(--legendary); }
+.friend-bar .fb-leave { color: var(--text-dim); }
+.friend-bar .fb-leave:hover { color: #f87171; border-color: #f87171; }
+.friend-bar .fb-add-friend {
+  background: var(--legendary); color: #000; border-color: var(--legendary); font-weight: 600;
+}
+.friend-bar .fb-add-friend:hover { background: #fcd34d; }
+
+/* ===== 好友列表 ===== */
+.friends-section { margin-bottom: 20px; }
+.friends-section-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+}
+.friends-section-header .fs-title { color: var(--text-dim); font-size: 0.9em; letter-spacing: 2px; }
+.friends-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.friend-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; cursor: pointer;
+  transition: var(--transition); display: flex; align-items: center; gap: 12px;
+}
+.friend-card:hover { border-color: var(--legendary); transform: translateY(-2px); }
+.friend-card .fc-avatar { font-size: 2em; }
+.friend-card .fc-info { flex: 1; min-width: 0; }
+.friend-card .fc-name { font-weight: 700; color: var(--text-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.friend-card .fc-progress { font-size: 0.8em; color: var(--text-dim); margin-top: 2px; }
+.friend-card .fc-bar-outer { background: #1e1e30; border-radius: 6px; height: 4px; margin-top: 6px; overflow: hidden; }
+.friend-card .fc-bar-inner { height: 100%; border-radius: 6px; background: var(--legendary); transition: width 0.5s; }
+.friend-card .fc-actions { display: flex; gap: 4px; }
+.friend-card .fc-btn {
+  background: none; border: 1px solid var(--border); color: var(--text-dim);
+  width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+  font-size: 0.8em; transition: var(--transition); display: flex; align-items: center; justify-content: center;
+}
+.friend-card .fc-btn:hover { border-color: var(--text); color: var(--text); }
+.friend-card .fc-btn.fc-remove:hover { border-color: #f87171; color: #f87171; }
+.no-friends { text-align: center; color: var(--text-dim); padding: 16px; font-size: 0.85em; }
+.friend-card .fc-updated { font-size: 0.65em; color: var(--text-dim); margin-top: 2px; }
+
+/* ===== 仪表盘 ===== */
+.dashboard {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;
+}
+.dash-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+}
+.dash-card.full { grid-column: 1 / -1; }
+.dash-card .label { color: var(--text-dim); font-size: 0.85em; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 2px; }
+.dash-card .value { font-size: 2em; font-weight: 700; color: var(--text-bright); }
+
+.progress-bar-outer { background: #1e1e30; border-radius: 20px; height: 12px; overflow: hidden; margin-top: 10px; }
+.progress-bar-inner {
+  height: 100%; border-radius: 20px;
+  background: linear-gradient(90deg, var(--accent), #a78bfa);
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); width: 0%;
+}
+
+.category-mini-bars { display: flex; flex-wrap: wrap; gap: 8px; }
+.cat-mini {
+  flex: 1; min-width: 100px; text-align: center;
+  padding: 8px; background: var(--bg-secondary); border-radius: var(--radius-sm);
+  cursor: pointer; transition: var(--transition); border: 1px solid transparent;
+}
+.cat-mini:hover { border-color: var(--border); }
+.cat-mini.active { border-color: var(--accent); background: rgba(0,229,255,0.05); }
+.cat-mini .cat-icon { font-size: 1.2em; }
+.cat-mini .cat-name { font-size: 0.7em; color: var(--text-dim); margin: 2px 0; }
+.cat-mini .cat-bar-outer { background: #1e1e30; border-radius: 10px; height: 4px; margin-top: 4px; overflow: hidden; }
+.cat-mini .cat-bar-inner { height: 100%; border-radius: 10px; background: var(--accent); transition: width 0.5s; }
+
+.rarity-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+.rarity-stat {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.9em; padding: 6px 12px; border-radius: 20px; background: var(--bg-secondary);
+}
+.rarity-stat .r-dot { width: 10px; height: 10px; border-radius: 50%; }
+.rarity-stat .r-count { font-weight: 700; }
+
+/* ===== 工具栏 ===== */
+.toolbar {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px;
+  position: sticky; top: 12px; z-index: 10;
+  background: rgba(10,10,15,0.85); backdrop-filter: blur(12px);
+  padding: 12px; border-radius: var(--radius); border: 1px solid var(--border);
+}
+.cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.cat-tab {
+  padding: 6px 14px; border-radius: 20px; cursor: pointer;
+  background: var(--bg-secondary); color: var(--text-dim);
+  border: 1px solid transparent; font-size: 0.85em;
+  transition: var(--transition); white-space: nowrap;
+}
+.cat-tab:hover { color: var(--text); border-color: var(--border); }
+.cat-tab.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+
+.status-filters { display: flex; gap: 6px; }
+.status-btn {
+  padding: 6px 14px; border-radius: 20px; cursor: pointer;
+  background: var(--bg-secondary); color: var(--text-dim);
+  border: 1px solid var(--border); font-size: 0.85em;
+  transition: var(--transition);
+}
+.status-btn:hover { color: var(--text); }
+.status-btn.active { background: var(--text); color: #000; border-color: var(--text); font-weight: 600; }
+
+/* ===== 成就网格 ===== */
+.achievement-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 14px; margin-bottom: 30px;
+}
+
+/* ===== 成就卡片 ===== */
+.achievement-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 14px;
+  cursor: pointer; transition: var(--transition);
+  position: relative; overflow: hidden; text-align: center; user-select: none;
+}
+.achievement-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  opacity: 0; transition: var(--transition);
+}
+.achievement-card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.4); border-color: var(--border-unlocked); }
+.achievement-card:active { transform: scale(0.97); }
+
+.achievement-card.rarity-common::before { background: var(--common); }
+.achievement-card.rarity-rare::before { background: var(--rare); }
+.achievement-card.rarity-epic::before { background: var(--epic); }
+.achievement-card.rarity-legendary::before { background: var(--legendary); }
+
+.achievement-card.unlocked { border-color: var(--border-unlocked); background: var(--card-bg-unlocked); }
+.achievement-card.unlocked::before { opacity: 1; }
+.achievement-card.unlocked.rarity-common { box-shadow: 0 0 15px var(--common-bg); }
+.achievement-card.unlocked.rarity-rare { box-shadow: 0 0 15px var(--rare-bg); }
+.achievement-card.unlocked.rarity-epic { box-shadow: 0 0 20px var(--epic-bg); }
+.achievement-card.unlocked.rarity-legendary { box-shadow: 0 0 25px var(--legendary-bg); animation: legendary-glow 2s ease-in-out infinite; }
+
+/* 对比卡片着色 */
+.achievement-card.compare-me-only { border-color: var(--compare-me); box-shadow: 0 0 12px rgba(74,222,128,0.2); }
+.achievement-card.compare-friend-only { border-color: var(--compare-friend); box-shadow: 0 0 12px rgba(251,191,36,0.2); }
+.achievement-card.compare-both { border-color: var(--compare-both); box-shadow: 0 0 12px rgba(96,165,250,0.2); }
+.achievement-card.compare-neither { opacity: 0.3; }
+
+.compare-legend { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; font-size: 0.8em; }
+.compare-legend span { display: flex; align-items: center; gap: 6px; }
+.compare-legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+@keyframes legendary-glow {
+  0%, 100% { box-shadow: 0 0 20px var(--legendary-bg); }
+  50% { box-shadow: 0 0 35px rgba(251,191,36,0.25); }
+}
+
+.achievement-card:not(.unlocked):not(.compare-me-only):not(.compare-friend-only):not(.compare-both):not(.compare-neither) .card-icon,
+.achievement-card:not(.unlocked):not(.compare-me-only):not(.compare-friend-only):not(.compare-both):not(.compare-neither) .card-name,
+.achievement-card:not(.unlocked):not(.compare-me-only):not(.compare-friend-only):not(.compare-both):not(.compare-neither) .card-desc {
+  opacity: 0.45; filter: grayscale(0.7);
+}
+.achievement-card:not(.unlocked):hover .card-icon,
+.achievement-card:not(.unlocked):hover .card-name,
+.achievement-card:not(.unlocked):hover .card-desc { opacity: 0.7; }
+
+.card-icon { font-size: 2.2em; display: block; margin-bottom: 8px; transition: var(--transition); }
+.achievement-card.unlocked .card-icon { animation: pop-in 0.4s ease-out; }
+.card-name { font-weight: 700; font-size: 0.95em; margin-bottom: 4px; color: var(--text-bright); }
+.card-desc { font-size: 0.75em; color: var(--text-dim); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.card-rarity { display: inline-block; font-size: 0.7em; padding: 2px 8px; border-radius: 10px; margin-top: 8px; font-weight: 600; letter-spacing: 1px; }
+.rarity-common .card-rarity { color: var(--common); background: var(--common-bg); }
+.rarity-rare .card-rarity { color: var(--rare); background: var(--rare-bg); }
+.rarity-epic .card-rarity { color: var(--epic); background: var(--epic-bg); }
+.rarity-legendary .card-rarity { color: var(--legendary); background: var(--legendary-bg); }
+
+.card-percent { font-size: 0.7em; color: var(--text-dim); margin-top: 4px; }
+
+.unlock-badge {
+  position: absolute; top: 8px; right: 8px;
+  font-size: 1em; opacity: 0; transform: scale(0); transition: var(--transition);
+}
+.achievement-card.unlocked .unlock-badge { opacity: 1; transform: scale(1); }
+
+@keyframes pop-in {
+  0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); }
+}
+.achievement-card.just-unlocked { animation: unlock-pulse 0.6s ease-out; }
+@keyframes unlock-pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 rgba(0,229,255,0); }
+  50% { transform: scale(1.05); box-shadow: 0 0 40px rgba(0,229,255,0.4); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(0,229,255,0); }
+}
+
+/* ===== 卡片挑战标记 ===== */
+.card-challenge-badge {
+  position: absolute; top: 8px; left: 8px;
+  font-size: 0.8em; opacity: 0.9;
+}
+
+/* ===== 弹窗 ===== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 30px; max-width: 420px; width: 90%;
+  text-align: center; position: relative;
+  transform: translateY(20px); transition: transform 0.3s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal .modal-icon { font-size: 4em; display: block; margin-bottom: 12px; }
+.modal .modal-name { font-size: 1.5em; font-weight: 700; color: var(--text-bright); }
+.modal .modal-desc { color: var(--text-dim); margin: 8px 0 16px; line-height: 1.6; white-space: pre-line; }
+.modal .modal-stats { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
+.modal .modal-stat { text-align: center; }
+.modal .modal-stat-val { font-size: 1.3em; font-weight: 700; color: var(--text-bright); }
+.modal .modal-stat-label { font-size: 0.75em; color: var(--text-dim); }
+.modal .btn-close {
+  position: absolute; top: 12px; right: 16px;
+  background: none; border: none; color: var(--text-dim);
+  font-size: 1.4em; cursor: pointer; transition: var(--transition);
+}
+.modal .btn-close:hover { color: var(--text); }
+.modal .btn-toggle {
+  padding: 10px 28px; border-radius: 24px; border: none;
+  cursor: pointer; font-size: 1em; font-weight: 600; transition: var(--transition);
+}
+.modal .btn-toggle.lock { background: var(--common); color: #000; }
+.modal .btn-toggle.unlock { background: var(--border); color: var(--text); }
+.modal .btn-toggle.lock:hover { box-shadow: 0 0 20px var(--common-bg); }
+.modal .btn-toggle.unlock:hover { background: #3a3a4a; }
+.modal .btn-challenge {
+  display: block; margin-top: 8px; padding: 8px 20px; border-radius: 20px;
+  border: 1px solid var(--challenge); background: transparent;
+  color: var(--challenge); cursor: pointer; font-size: 0.85em; transition: var(--transition);
+  width: 100%;
+}
+.modal .btn-challenge:hover { background: rgba(244,114,182,0.1); }
+
+/* ===== 分享面板弹窗 ===== */
+.share-panel-modal .modal { max-width: 480px; }
+.share-panel-modal .nickname-input {
+  width: 100%; padding: 10px 16px; border-radius: var(--radius-sm);
+  background: var(--bg-secondary); border: 1px solid var(--border);
+  color: var(--text); font-size: 1em; text-align: center; margin-bottom: 16px;
+}
+.share-panel-modal .nickname-input:focus { outline: none; border-color: var(--accent); }
+.share-link-box {
+  display: flex; gap: 8px; margin-bottom: 12px;
+}
+.share-link-box input {
+  flex: 1; padding: 8px 12px; border-radius: 6px;
+  background: var(--bg-secondary); border: 1px solid var(--border);
+  color: var(--text); font-size: 0.8em; word-break: break-all;
+}
+.share-link-box button {
+  padding: 8px 16px; border-radius: 20px; border: none;
+  background: var(--accent); color: #000; font-weight: 600; cursor: pointer; font-size: 0.8em; white-space: nowrap;
+}
+.share-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.share-actions button {
+  padding: 8px 18px; border-radius: 20px; border: 1px solid var(--border);
+  background: transparent; color: var(--text); cursor: pointer; font-size: 0.85em; transition: var(--transition);
+}
+.share-actions button:hover { border-color: var(--accent); color: var(--accent); }
+
+#qrCanvas { display: block; margin: 16px auto; border-radius: 8px; background: #fff; padding: 8px; }
+
+/* ===== 挑战面板 ===== */
+.challenge-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 14px; transition: var(--transition);
+}
+.challenge-card:hover { border-color: var(--challenge); }
+.challenge-card .cc-icon { font-size: 2em; }
+.challenge-card .cc-info { flex: 1; }
+.challenge-card .cc-name { font-weight: 700; color: var(--text-bright); }
+.challenge-card .cc-detail { font-size: 0.8em; color: var(--text-dim); }
+.challenge-card .cc-status {
+  padding: 4px 12px; border-radius: 12px; font-size: 0.75em; font-weight: 600;
+}
+.challenge-card .cc-status.pending { background: var(--epic-bg); color: var(--epic); }
+.challenge-card .cc-status.done { background: var(--common-bg); color: var(--common); }
+
+.challenge-list-header { margin-top: 30px; margin-bottom: 12px; color: var(--text-dim); font-size: 0.9em; letter-spacing: 2px; }
+.no-challenges { text-align: center; color: var(--text-dim); padding: 20px; font-size: 0.9em; }
+
+/* ===== 底部 ===== */
+.footer {
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+  padding: 20px; border-top: 1px solid var(--border); margin-top: 10px;
+}
+.footer button {
+  padding: 8px 20px; border-radius: 20px; cursor: pointer;
+  background: var(--bg-secondary); color: var(--text-dim);
+  border: 1px solid var(--border); font-size: 0.85em; transition: var(--transition);
+}
+.footer button:hover { color: var(--text); border-color: var(--border-unlocked); }
+
+/* 空状态 */
+.empty-state {
+  grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--text-dim);
+}
+.empty-state .empty-icon { font-size: 3em; display: block; margin-bottom: 12px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px);
+  background: var(--card-bg); color: var(--text-bright);
+  padding: 10px 24px; border-radius: 24px; border: 1px solid var(--border);
+  font-size: 0.9em; z-index: 200; transition: transform 0.3s ease-out; pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ===== 响应式 ===== */
+@media (max-width: 768px) {
+  .header h1 { font-size: 1.6em; }
+  .header-icon { font-size: 40px; }
+  .dashboard { grid-template-columns: 1fr; }
+  .achievement-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .cat-tabs { justify-content: center; }
+  .status-filters { justify-content: center; }
+  .friend-bar { flex-wrap: wrap; }
+  .share-link-box { flex-direction: column; }
+}
+@media (max-width: 400px) {
+  .achievement-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .achievement-card { padding: 12px 8px; }
+  .card-icon { font-size: 1.6em; }
+  .card-name { font-size: 0.8em; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ===== 安装 Banner ===== -->
+  <div class="install-banner" id="installBanner">
+    <span style="font-size:1.5em">📲</span>
+    <span class="ib-text"><strong>添加到主屏幕</strong><br>像原生 App 一样使用，支持离线访问</span>
+    <button class="ib-btn" onclick="installPWA()">立即安装</button>
+    <button class="ib-close" onclick="dismissInstall()">✕</button>
+  </div>
+
+  <!-- ===== 头部 ===== -->
+  <header class="header">
+    <span class="header-icon">🌍</span>
+    <h1>地球Online · 成就系统</h1>
+    <p class="subtitle">E A R T H · O N L I N E</p>
+    <div class="header-btns">
+      <button class="btn-primary" onclick="openSharePanel()">🔗 分享我的成就</button>
+      <button onclick="openSharePanel('import')">📥 查看好友成就</button>
+      <button onclick="openChallengePanel()">⚔️ 挑战</button>
+      <button onclick="resetAll()">🔄 重置</button>
+    </div>
+    <div id="myNickname" class="my-nickname"></div>
+  </header>
+
+  <!-- ===== 好友信息栏 ===== -->
+  <div class="friend-bar" id="friendBar">
+    <span class="fb-avatar">👤</span>
+    <div class="fb-info">
+      <div class="fb-name" id="fbName"></div>
+      <div class="fb-stats" id="fbStats"></div>
+    </div>
+    <button onclick="enterCompareMode()">⚖️ 与我对比</button>
+    <button class="fb-add-friend" id="fbAddBtn" onclick="addCurrentFriend()">➕ 加为好友</button>
+    <button class="fb-leave" onclick="leaveFriendMode()">✕ 退出</button>
+  </div>
+
+  <!-- ===== 好友列表 ===== -->
+  <div class="friends-section" id="friendsSection">
+    <div class="friends-section-header">
+      <span class="fs-title">👥 我的好友 (<span id="friendsCount">0</span>)</span>
+    </div>
+    <div class="friends-grid" id="friendsGrid"></div>
+    <div class="no-friends" id="noFriends">还没有好友，点击「分享我的成就」把链接发给朋友，或者点击「查看好友成就」粘贴朋友的分享链接</div>
+  </div>
+
+  <!-- ===== 仪表盘 ===== -->
+  <section class="dashboard" id="dashboard"></section>
+
+  <!-- ===== 工具栏 ===== -->
+  <div class="toolbar">
+    <div class="cat-tabs" id="catTabs"></div>
+    <div class="status-filters">
+      <button class="status-btn active" data-status="all" onclick="filterByStatus('all')">全部</button>
+      <button class="status-btn" data-status="unlocked" onclick="filterByStatus('unlocked')">✅ 已解锁</button>
+      <button class="status-btn" data-status="locked" onclick="filterByStatus('locked')">🔒 未解锁</button>
+    </div>
+  </div>
+
+  <!-- ===== 对比模式图例 ===== -->
+  <div class="compare-legend" id="compareLegend" style="display:none">
+    <span><span class="dot" style="background:var(--compare-me)"></span> 仅我有</span>
+    <span><span class="dot" style="background:var(--compare-friend)"></span> 仅好友有</span>
+    <span><span class="dot" style="background:var(--compare-both)"></span> 都有</span>
+    <span><span class="dot" style="background:#444"></span> 都无</span>
+  </div>
+
+  <!-- ===== 成就网格 ===== -->
+  <div class="achievement-grid" id="achievementGrid"></div>
+
+  <!-- ===== 挑战列表 ===== -->
+  <div id="challengeSection" style="display:none">
+    <div class="challenge-list-header">⚔️ 活跃挑战</div>
+    <div id="challengeList"></div>
+  </div>
+
+  <!-- ===== 底部 ===== -->
+  <div class="footer">
+    <button onclick="exportData()">📥 导出数据</button>
+    <button onclick="document.getElementById('importFile').click()">📤 导入数据</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(this)">
+  </div>
+</div>
+
+<!-- ===== 分享面板弹窗 ===== -->
+<div class="modal-overlay share-panel-modal" id="shareOverlay" onclick="closeSharePanel(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="btn-close" onclick="closeSharePanel()">✕</button>
+    <h2 style="margin-bottom:16px" id="shareTitle">🔗 分享我的成就</h2>
+    <div id="shareNickSection">
+      <label style="color:var(--text-dim);font-size:0.85em">输入你的昵称（分享给朋友时会显示）</label>
+      <input class="nickname-input" id="nicknameInput" placeholder="输入昵称..." maxlength="20" oninput="onNicknameChange()">
+    </div>
+    <div id="shareLinkSection" style="display:none">
+      <p style="color:var(--text-dim);font-size:0.8em;margin-bottom:8px">分享此链接给好友，他们就能看到你的成就面板</p>
+      <div class="share-link-box">
+        <input id="shareLinkInput" readonly onclick="this.select()">
+        <button onclick="copyShareLink()">📋 复制</button>
+      </div>
+      <canvas id="qrCanvas" width="200" height="200" style="display:none"></canvas>
+      <div class="share-actions">
+        <button onclick="copyShareLink()">📋 复制链接</button>
+        <button onclick="shareNative()">📤 系统分享</button>
+        <button onclick="generateQR()">📱 生成二维码</button>
+      </div>
+    </div>
+    <div id="shareImportSection" style="display:none">
+      <p style="color:var(--text-dim);font-size:0.85em;margin-bottom:12px">粘贴好友的分享链接或分享码</p>
+      <input class="nickname-input" id="shareCodeInput" placeholder="粘贴分享链接或分享码...">
+      <button class="btn-toggle lock" onclick="importShareCode()" style="width:100%">👤 查看好友成就</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 挑战面板弹窗 ===== -->
+<div class="modal-overlay" id="challengeOverlay" onclick="closeChallengePanel(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="btn-close" onclick="closeChallengePanel()">✕</button>
+    <h2 style="margin-bottom:16px">⚔️ 发起挑战</h2>
+    <p style="color:var(--text-dim);font-size:0.85em;margin-bottom:12px">选择一个你<strong style="color:var(--legendary)">尚未解锁</strong>的成就发起挑战</p>
+    <div id="challengeTargetList" style="max-height:300px;overflow-y:auto;text-align:left;margin-bottom:12px"></div>
+    <div id="challengeCreateSection" style="display:none">
+      <p style="color:var(--text-dim);font-size:0.8em;margin-bottom:4px">挑战目标</p>
+      <p style="font-weight:700;margin-bottom:12px" id="challengeTargetName"></p>
+      <input class="nickname-input" id="challengeMsgInput" placeholder="说点什么？（可选）" maxlength="50">
+      <button class="btn-toggle lock" onclick="createChallenge()" style="width:100%">🚀 生成挑战链接</button>
+      <div class="share-link-box" style="margin-top:12px;display:none" id="challengeLinkBox">
+        <input id="challengeLinkInput" readonly onclick="this.select()">
+        <button onclick="copyChallengeLink()">📋 复制</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 详情弹窗 ===== -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal" onclick="event.stopPropagation()">
+    <button class="btn-close" onclick="closeModal()">✕</button>
+    <span class="modal-icon" id="modalIcon"></span>
+    <div class="modal-name" id="modalName"></div>
+    <div class="modal-desc" id="modalDesc"></div>
+    <div class="modal-stats">
+      <div class="modal-stat">
+        <div class="modal-stat-val" id="modalRarity"></div>
+        <div class="modal-stat-label">稀有度</div>
+      </div>
+      <div class="modal-stat">
+        <div class="modal-stat-val" id="modalPercent"></div>
+        <div class="modal-stat-label">玩家拥有率</div>
+      </div>
+    </div>
+    <button class="btn-toggle" id="modalToggleBtn" onclick="toggleFromModal()"></button>
+    <button class="btn-challenge" id="modalChallengeBtn" onclick="challengeFromModal()" style="display:none">⚔️ 向好友发起此挑战</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// 成就数据
+// ============================================================
+const CATEGORIES = [
+  { key: 'tutorial',     name: '新手教程', icon: '🍼', color: '#4ade80' },
+  { key: 'growth',       name: '成长之路', icon: '🌱', color: '#60a5fa' },
+  { key: 'education',    name: '求学问道', icon: '📚', color: '#c084fc' },
+  { key: 'career',       name: '职场征途', icon: '💼', color: '#f97316' },
+  { key: 'romance',      name: '情缘邂逅', icon: '💕', color: '#f472b6' },
+  { key: 'dailylife',    name: '生活百态', icon: '🏠', color: '#34d399' },
+  { key: 'travel',       name: '环游世界', icon: '✈️', color: '#38bdf8' },
+  { key: 'skills',       name: '技能大师', icon: '🎯', color: '#a78bfa' },
+  { key: 'social',       name: '社交达人', icon: '🎉', color: '#fb923c' },
+  { key: 'health',       name: '健康管理', icon: '💪', color: '#f87171' },
+];
+
+const RARITY = {
+  common:    { name: '常见', color: 'var(--common)', pct: '>80%' },
+  rare:      { name: '稀有', color: 'var(--rare)', pct: '30-80%' },
+  epic:      { name: '史诗', color: 'var(--epic)', pct: '5-30%' },
+  legendary: { name: '传说', color: 'var(--legendary)', pct: '<5%' },
+};
+
+const ACHIEVEMENTS = [
+  // ===== 新手教程 =====
+  { id:'first-breath',     name:'主角登场',     desc:'成功创建专属角色，正式登录地球Online服务器',                          category:'tutorial',  rarity:'common',    icon:'👶', percentage:100 },
+  { id:'first-cry',        name:'初啼之音',     desc:'发出第一声啼哭，完成肺部功能初始化',                                category:'tutorial',  rarity:'common',    icon:'📢', percentage:100 },
+  { id:'first-smile',      name:'天使微笑',     desc:'解锁表情系统，首次对父母展露笑颜',                                  category:'tutorial',  rarity:'common',    icon:'😊', percentage:100 },
+  { id:'first-crawl',      name:'四驱模式',     desc:'掌握爬行技能，移动速度 +5',                                         category:'tutorial',  rarity:'common',    icon:'🐣', percentage:98 },
+  { id:'first-step',       name:'直立行走',     desc:'迈出双腿直立行走第一步，从此解放双手',                              category:'tutorial',  rarity:'common',    icon:'🚶', percentage:98 },
+  { id:'first-word',       name:'语言模块启动', desc:'说出第一个有意义的词语，解锁语言交流系统',                          category:'tutorial',  rarity:'common',    icon:'💬', percentage:99 },
+  { id:'potty-trained',    name:'如厕自理',     desc:'告别纸尿裤，自主控制排泄系统',                                      category:'tutorial',  rarity:'common',    icon:'🚽', percentage:95 },
+
+  // ===== 成长之路 =====
+  { id:'lost-tooth',       name:'换牙纪',       desc:'乳牙脱落，恒牙萌出。牙仙来访，请把牙齿放在枕头下',                  category:'growth',    rarity:'common',    icon:'🦷', percentage:95 },
+  { id:'ride-bike',        name:'两轮平衡术',   desc:'学会骑自行车并成功上路，移动速度 +20',                               category:'growth',    rarity:'common',    icon:'🚲', percentage:78 },
+  { id:'first-fight',      name:'初次对决',     desc:'经历人生第一次打架/争吵，无论胜负都是经验的积累',                   category:'growth',    rarity:'common',    icon:'🥊', percentage:72 },
+  { id:'first-crush',      name:'心动讯号',     desc:'第一次对某人心跳加速，触发青春恋爱支线剧情',                          category:'growth',    rarity:'common',    icon:'💓', percentage:88 },
+  { id:'growth-spurt',     name:'进化之光',     desc:'青春期身高猛增 10cm+，模型体积大幅更新',                               category:'growth',    rarity:'common',    icon:'📏', percentage:85 },
+  { id:'stay-up-first',    name:'夜猫子觉醒',   desc:'人生第一次通宵不睡，第二天后悔不已',                                category:'growth',    rarity:'rare',      icon:'🦉', percentage:82 },
+  { id:'first-drunk',      name:'眩晕Debuff',   desc:'第一次喝醉，获得「宿醉」负面状态，持续时间：半天',                   category:'growth',    rarity:'rare',      icon:'🍺', percentage:68 },
+
+  // ===== 求学问道 =====
+  { id:'primary-grad',     name:'小学毕业',     desc:'完成新手村全部课程，获得「小学毕业证书」',                          category:'education', rarity:'common',    icon:'🎓', percentage:95 },
+  { id:'zhongkao',         name:'中考·副本通关', desc:'通关九年义务教育终极副本——中考',                                   category:'education', rarity:'common',    icon:'📝', percentage:85 },
+  { id:'gaokao',           name:'高考·命运之战', desc:'参加史诗级副本「高考」，你的选择将影响后续全部剧情走向',             category:'education', rarity:'common',    icon:'⚔️', percentage:75 },
+  { id:'college-offer',    name:'大学录取',     desc:'收到大学录取通知书，解锁「大学生活」资料片',                          category:'education', rarity:'common',    icon:'📨', percentage:70 },
+  { id:'cet4',             name:'英语四级',     desc:'通过大学英语四级考试。Congratulations!',                             category:'education', rarity:'rare',      icon:'🔤', percentage:65 },
+  { id:'cet6',             name:'英语六级',     desc:'通过大学英语六级考试。Respect!',                                     category:'education', rarity:'epic',      icon:'🏆', percentage:35 },
+  { id:'degree',           name:'学位获取',     desc:'完成高等教育全部课程，获得学士/硕士/博士学位',                        category:'education', rarity:'common',    icon:'📜', percentage:60 },
+  { id:'failed-exam',      name:'挂科体验',     desc:'至少挂过一门课。没关系，这只是人生路上的一个小坑',                    category:'education', rarity:'rare',      icon:'📉', percentage:40 },
+  { id:'scholarship',      name:'奖学金猎人',   desc:'凭借优异成绩获得一次奖学金',                                        category:'education', rarity:'epic',      icon:'💰', percentage:20 },
+
+  // ===== 职场征途 =====
+  { id:'first-resume',     name:'简历投递',     desc:'制作第一份简历并投递。职业副本即将开启',                              category:'career',    rarity:'common',    icon:'📋', percentage:80 },
+  { id:'first-interview',  name:'面试初体验',   desc:'完成人生第一次面试，紧张到差点忘记自己叫什么',                        category:'career',    rarity:'common',    icon:'🤝', percentage:78 },
+  { id:'first-offer',      name:'Offer收割者',  desc:'收到第一份工作Offer，正式进入职场地图',                               category:'career',    rarity:'common',    icon:'✉️', percentage:75 },
+  { id:'first-overtime',   name:'加班初体验',   desc:'第一次加班到晚上9点以后。咖啡是今晚的伴侣',                           category:'career',    rarity:'common',    icon:'☕', percentage:72 },
+  { id:'first-raise',      name:'加薪喜讯',     desc:'获得第一次加薪/升职，角色收入属性 +30%',                              category:'career',    rarity:'rare',      icon:'📈', percentage:55 },
+  { id:'job-hop',          name:'跳槽达人',     desc:'完成至少一次跳槽，更换服务器寻找更好的公会',                           category:'career',    rarity:'rare',      icon:'🔄', percentage:50 },
+  { id:'salary-200k',      name:'年薪20W+',     desc:'年薪突破20万人民币，步入中产阶级行列',                                category:'career',    rarity:'epic',      icon:'💎', percentage:15 },
+  { id:'manager',          name:'带兵打仗',     desc:'成为团队管理者，获得「领导力」光环',                                  category:'career',    rarity:'epic',      icon:'👑', percentage:12 },
+  { id:'startup',          name:'创业先锋',     desc:'创立自己的事业，无论成败都是传说级的勇气',                            category:'career',    rarity:'legendary', icon:'🚀', percentage:3 },
+
+  // ===== 情缘邂逅 =====
+  { id:'first-love',       name:'初恋滋味',     desc:'体验人生第一次恋爱，心率 +50%，理智 -30%',                            category:'romance',   rarity:'rare',      icon:'💘', percentage:82 },
+  { id:'first-kiss',       name:'初吻',         desc:'完成第一次接吻，荷尔蒙指数爆表',                                     category:'romance',   rarity:'rare',      icon:'💋', percentage:78 },
+  { id:'heartbreak',       name:'心碎修复',     desc:'经历一次分手，获得「心碎」debuff，持续时间因人而异',                   category:'romance',   rarity:'rare',      icon:'💔', percentage:70 },
+  { id:'confession',       name:'勇敢告白',     desc:'鼓起勇气向喜欢的人表白，无论结果如何都值得尊重',                       category:'romance',   rarity:'rare',      icon:'💌', percentage:60 },
+  { id:'married',          name:'缔结婚约',     desc:'与心爱之人步入婚姻殿堂，解锁「家庭生活」资料片',                       category:'romance',   rarity:'epic',      icon:'💒', percentage:50 },
+  { id:'become-parent',    name:'为人父母',     desc:'迎接新生命的到来，你成为了另一个角色的引路人',                           category:'romance',   rarity:'epic',      icon:'👨‍👩‍👧', percentage:45 },
+  { id:'anniversary-5',    name:'五年之约',     desc:'结婚五周年纪念。五年了，你们依然组队探索世界',                          category:'romance',   rarity:'rare',      icon:'💍', percentage:38 },
+  { id:'blind-date',       name:'相亲战士',     desc:'至少参加过一次相亲，进入婚恋匹配大厅',                                 category:'romance',   rarity:'rare',      icon:'🎫', percentage:55 },
+
+  // ===== 生活百态 =====
+  { id:'cook-first',       name:'黑暗料理王',   desc:'第一次独立完成一道菜。味道不重要，厨房没炸就是胜利',                   category:'dailylife', rarity:'common',    icon:'🍳', percentage:72 },
+  { id:'rent-first',       name:'租房历险记',   desc:'第一次独自租房，开始处理水电煤网物业等支线任务',                       category:'dailylife', rarity:'common',    icon:'🏢', percentage:65 },
+  { id:'live-alone',       name:'独居生活',     desc:'独自居住至少一个月，孤独抗性 +30%',                                   category:'dailylife', rarity:'rare',      icon:'🏡', percentage:58 },
+  { id:'get-driver-license', name:'驾驶执照',   desc:'通过驾驶考试获得C1/C2驾照，解锁载具系统',                               category:'dailylife', rarity:'common',    icon:'🚗', percentage:70 },
+  { id:'buy-car',          name:'爱车入手',     desc:'购买人生第一辆车，移动速度大幅提升',                                   category:'dailylife', rarity:'rare',      icon:'🚙', percentage:42 },
+  { id:'own-pet',          name:'铲屎官任命',   desc:'养一只宠物，从此生活中多了一个毛茸茸的队友',                             category:'dailylife', rarity:'rare',      icon:'🐱', percentage:35 },
+  { id:'buy-house',        name:'安居工程',     desc:'购买人生第一套房产，从此有了永久存档点',                                 category:'dailylife', rarity:'epic',      icon:'🏠', percentage:25 },
+  { id:'decorate-home',    name:'装修大师',     desc:'亲自参与房屋装修，审美疲劳值 +100，但成就感爆棚',                         category:'dailylife', rarity:'rare',      icon:'🛋️', percentage:20 },
+  { id:'plants-alive',     name:'绿手指',       desc:'养植物超过一年没养死。你掌握了生命魔法',                                 category:'dailylife', rarity:'rare',      icon:'🪴', percentage:38 },
+
+  // ===== 环游世界 =====
+  { id:'first-flight',     name:'首次飞行',     desc:'第一次乘坐飞机，解锁航空移动方式',                                     category:'travel',    rarity:'rare',      icon:'✈️', percentage:65 },
+  { id:'go-abroad',        name:'跨国传送',     desc:'第一次出境，踏入异国服务器',                                         category:'travel',    rarity:'rare',      icon:'🛂', percentage:40 },
+  { id:'three-countries',  name:'三国外交',     desc:'累计到访3个以上国家，眼界 +50',                                       category:'travel',    rarity:'epic',      icon:'🌏', percentage:18 },
+  { id:'see-aurora',       name:'极光见证者',   desc:'亲眼目睹北极光/南极光。大自然最绚烂的魔法',                             category:'travel',    rarity:'legendary', icon:'🌌', percentage:3 },
+  { id:'scuba-dive',       name:'深海潜行',     desc:'尝试水肺潜水，进入海洋探索副本',                                       category:'travel',    rarity:'epic',      icon:'🤿', percentage:8 },
+  { id:'climb-mountain',   name:'山巅征服者',   desc:'攀登一座海拔3000米以上的山峰，体力 -80%，成就感 +1000',                  category:'travel',    rarity:'epic',      icon:'🏔️', percentage:10 },
+  { id:'ten-5a',           name:'十景巡礼',     desc:'打卡10个以上5A级景区，你就是旅游博主本主',                               category:'travel',    rarity:'rare',      icon:'🎯', percentage:28 },
+  { id:'spontaneous-trip', name:'说走就走',     desc:'24小时内决定的旅行。没有攻略，只有冒险',                                category:'travel',    rarity:'rare',      icon:'🎒', percentage:35 },
+  { id:'solo-travel',      name:'独自远行',     desc:'完成一次独自旅行。和自己对话的旅程',                                   category:'travel',    rarity:'rare',      icon:'🚶‍♂️', percentage:32 },
+
+  // ===== 技能大师 =====
+  { id:'learn-swim',       name:'游泳健将',     desc:'学会游泳，解锁水域移动能力',                                         category:'skills',    rarity:'common',    icon:'🏊', percentage:68 },
+  { id:'learn-code',       name:'代码吟唱者',   desc:'学会至少一门编程语言。Hello, World!',                                 category:'skills',    rarity:'rare',      icon:'💻', percentage:35 },
+  { id:'learn-photo',      name:'光影捕手',     desc:'学会摄影基础构图。从此看世界多了一个取景框',                             category:'skills',    rarity:'rare',      icon:'📷', percentage:30 },
+  { id:'learn-instrument', name:'乐器初鸣',     desc:'学会演奏至少一种乐器（卡祖笛也算）',                                   category:'skills',    rarity:'rare',      icon:'🎸', percentage:25 },
+  { id:'learn-cook-adv',   name:'厨艺精通',     desc:'能做出一桌6菜1汤。家庭聚餐地位 +50',                                  category:'skills',    rarity:'rare',      icon:'👨‍🍳', percentage:22 },
+  { id:'learn-foreign-lang', name:'第二语言',   desc:'掌握一门外语到日常交流水平。Bonjour! ¡Hola!',                          category:'skills',    rarity:'epic',      icon:'🗣️', percentage:18 },
+  { id:'cert-collector',   name:'考证狂魔',     desc:'持有5本以上各类证书。你是考证界的全收集玩家',                            category:'skills',    rarity:'epic',      icon:'📜', percentage:8 },
+  { id:'handicraft',       name:'手工达人',     desc:'亲手完成一件手工作品（编织/木工/陶艺等）',                              category:'skills',    rarity:'rare',      icon:'🧶', percentage:20 },
+
+  // ===== 社交达人 =====
+  { id:'first-friend',     name:'初始队友',     desc:'交到人生第一个朋友，组队系统已解锁',                                   category:'social',    rarity:'common',    icon:'👫', percentage:98 },
+  { id:'join-club',        name:'公会成员',     desc:'加入至少一个社团/组织，扩展社交网络',                                  category:'social',    rarity:'rare',      icon:'🏛️', percentage:62 },
+  { id:'host-party',       name:'派对主人',     desc:'成功组织一场5人以上的聚会。你的社交技能 +10',                          category:'social',    rarity:'rare',      icon:'🎊', percentage:45 },
+  { id:'public-speech',    name:'公开演讲',     desc:'在50人以上的场合完成一次演讲/报告。手不抖算你赢',                        category:'social',    rarity:'epic',      icon:'🎤', percentage:22 },
+  { id:'wechat-100',       name:'百人好友',     desc:'微信好友数突破100人。你的通讯录是一个小型服务器',                         category:'social',    rarity:'rare',      icon:'📱', percentage:80 },
+  { id:'attend-wedding',   name:'婚礼嘉宾',     desc:'以宾客身份参加至少一场婚礼。见证他人的幸福也是一种幸福',                   category:'social',    rarity:'rare',      icon:'🥂', percentage:75 },
+  { id:'help-stranger',    name:'善意之举',     desc:'帮助一位陌生人。善良是地球Online最稀有的货币',                          category:'social',    rarity:'rare',      icon:'🤲', percentage:60 },
+  { id:'social-1000',      name:'粉丝破千',     desc:'在任一社交平台粉丝数突破1000。你是微型网红',                             category:'social',    rarity:'epic',      icon:'⭐', percentage:10 },
+
+  // ===== 健康管理 =====
+  { id:'run-5k',           name:'五公里突破',   desc:'首次跑完5公里。肺在燃烧，灵魂在升华',                                  category:'health',    rarity:'rare',      icon:'🏃', percentage:30 },
+  { id:'exercise-30',      name:'自律即自由',   desc:'连续30天每天运动，解锁「自律」称号',                                   category:'health',    rarity:'epic',      icon:'📅', percentage:12 },
+  { id:'lose-5kg',         name:'减重达人',     desc:'成功减重5公斤以上。轻量化的不止身体，还有焦虑',                           category:'health',    rarity:'rare',      icon:'⚖️', percentage:25 },
+  { id:'sleep-early-30',   name:'早起鸟',       desc:'连续30天在23:00前入睡。这个成就极其稀有',                               category:'health',    rarity:'epic',      icon:'🌅', percentage:8 },
+  { id:'checkup-clear',    name:'满分体检',     desc:'完成一次全面体检且所有指标正常。身体才是最强装备',                         category:'health',    rarity:'rare',      icon:'🏥', percentage:45 },
+  { id:'marathon',         name:'马拉松战士',   desc:'完成全程马拉松（42.195km）。这是人类意志力的史诗',                         category:'health',    rarity:'legendary', icon:'🏅', percentage:1 },
+  { id:'no-sugar-30',      name:'戒糖战士',     desc:'连续30天不摄入添加糖。你战胜了人类最原始的欲望',                          category:'health',    rarity:'epic',      icon:'🍬', percentage:5 },
+  { id:'meditation',       name:'冥想修行',     desc:'累计冥想超过30天。在喧嚣中找到了片刻寂静',                               category:'health',    rarity:'rare',      icon:'🧘', percentage:15 },
+  { id:'pushup-50',        name:'俯卧撑50连',   desc:'一口气完成50个标准俯卧撑。告别细狗称号',                                 category:'health',    rarity:'epic',      icon:'💪', percentage:10 },
+];
+
+const TOTAL_BITS = ACHIEVEMENTS.length; // 83
+
+// ============================================================
+// 状态管理
+// ============================================================
+const STORAGE_KEY = 'earth-online-achievements';
+const NICKNAME_KEY = 'earth-online-nickname';
+const CHALLENGES_KEY = 'earth-online-challenges';
+const FRIENDS_KEY = 'earth-online-friends';
+
+function loadUnlocked() {
+  try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : {}; }
+  catch { return {}; }
+}
+function saveUnlocked(u) { localStorage.setItem(STORAGE_KEY, JSON.stringify(u)); }
+
+function loadNickname() {
+  try { return localStorage.getItem(NICKNAME_KEY) || ''; } catch { return ''; }
+}
+function saveNickname(n) { localStorage.setItem(NICKNAME_KEY, n); }
+
+function loadChallenges() {
+  try { const raw = localStorage.getItem(CHALLENGES_KEY); return raw ? JSON.parse(raw) : []; }
+  catch { return []; }
+}
+function saveChallenges(c) { localStorage.setItem(CHALLENGES_KEY, JSON.stringify(c)); }
+
+function loadFriends() {
+  try { const raw = localStorage.getItem(FRIENDS_KEY); return raw ? JSON.parse(raw) : []; }
+  catch { return []; }
+}
+function saveFriends(f) { localStorage.setItem(FRIENDS_KEY, JSON.stringify(f)); }
+
+let unlocked = loadUnlocked();
+let myNickname = loadNickname();
+let challenges = loadChallenges();
+let friends = loadFriends();
+let currentCategory = 'all';
+let currentStatus = 'all';
+let currentModalId = null;
+
+// 好友模式状态
+let friendMode = false;        // 是否正在查看好友
+let friendData = null;         // { nickname, unlockedSet: Set }
+let compareMode = false;       // 是否在对比模式
+
+// ============================================================
+// 分享码编解码（位图 + base64url）
+// ============================================================
+const ShareCode = {
+  // 编码：{ nickname, unlockedIds[] } → base64url 字符串
+  encode(nickname, unlockedIds) {
+    const idSet = new Set(unlockedIds);
+    // 构建位图：每个成就占1位
+    const byteLen = Math.ceil(TOTAL_BITS / 8);
+    const bytes = new Uint8Array(byteLen);
+    ACHIEVEMENTS.forEach((a, i) => {
+      if (idSet.has(a.id)) bytes[i >> 3] |= (1 << (i & 7));
+    });
+    // 编码昵称（UTF-8）
+    const encoder = new TextEncoder();
+    const nameBytes = encoder.encode(nickname.substring(0, 30));
+    // 组装: [昵称长度(1字节)] + [昵称] + [位图]
+    const total = new Uint8Array(1 + nameBytes.length + byteLen);
+    total[0] = nameBytes.length;
+    total.set(nameBytes, 1);
+    total.set(bytes, 1 + nameBytes.length);
+    // 转 base64url
+    return this._toBase64url(total);
+  },
+
+  // 解码：base64url 字符串 → { nickname, unlockedIds[] }
+  decode(code) {
+    try {
+      const data = this._fromBase64url(code);
+      if (!data || data.length < 2) return null;
+      const nameLen = data[0];
+      if (1 + nameLen + Math.ceil(TOTAL_BITS / 8) > data.length) return null;
+      const decoder = new TextDecoder();
+      const nickname = decoder.decode(data.slice(1, 1 + nameLen));
+      const bytes = data.slice(1 + nameLen);
+      const unlockedIds = [];
+      ACHIEVEMENTS.forEach((a, i) => {
+        if (i >> 3 < bytes.length && (bytes[i >> 3] & (1 << (i & 7)))) {
+          unlockedIds.push(a.id);
+        }
+      });
+      return { nickname, unlockedIds };
+    } catch { return null; }
+  },
+
+  _toBase64url(bytes) {
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  },
+
+  _fromBase64url(str) {
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    const binary = atob(str);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+};
+
+// ============================================================
+// 挑战系统
+// ============================================================
+const ChallengeSystem = {
+  // 创建挑战码
+  createChallenge(achievementId, fromName, msg) {
+    const data = JSON.stringify({
+      v: 1, type: 'challenge',
+      aid: achievementId, from: fromName, msg: msg || '', ts: Date.now()
+    });
+    return btoa(unescape(encodeURIComponent(data))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  },
+
+  // 解析挑战码
+  parseChallenge(code) {
+    try {
+      code = code.replace(/-/g, '+').replace(/_/g, '/');
+      while (code.length % 4) code += '=';
+      const json = decodeURIComponent(escape(atob(code)));
+      const data = JSON.parse(json);
+      if (data.type === 'challenge' && data.aid) return data;
+      return null;
+    } catch { return null; }
+  },
+
+  // 接受挑战（添加到本地）
+  accept(challengeData) {
+    const existing = challenges.find(c => c.aid === challengeData.aid && c.from === challengeData.from);
+    if (existing) return false;
+    challenges.push({
+      aid: challengeData.aid,
+      from: challengeData.from,
+      msg: challengeData.msg || '',
+      ts: challengeData.ts,
+      acceptedAt: Date.now(),
+      done: false
+    });
+    saveChallenges(challenges);
+    return true;
+  },
+
+  // 检查挑战完成状态
+  checkAll() {
+    let changed = false;
+    challenges.forEach(c => {
+      if (!c.done && unlocked[c.aid]) { c.done = true; c.doneAt = Date.now(); changed = true; }
+    });
+    if (changed) saveChallenges(challenges);
+  }
+};
+
+// ============================================================
+// 工具函数
+// ============================================================
+function getUnlockedCount(data) {
+  const src = data || unlocked;
+  if (src instanceof Set) return src.size;
+  return Object.keys(src).filter(id => src[id]).length;
+}
+
+function getUnlockedSet(data) {
+  if (data instanceof Set) return data;
+  return new Set(Object.keys(data).filter(id => data[id]));
+}
+
+function getCategoryProgress(catKey, unlockedSet) {
+  const set = unlockedSet || getUnlockedSet(unlocked);
+  const ids = ACHIEVEMENTS.filter(a => a.category === catKey).map(a => a.id);
+  if (ids.length === 0) return 0;
+  const c = ids.filter(id => set.has(id)).length;
+  return Math.round((c / ids.length) * 100);
+}
+
+function getRarityStats(unlockedSet) {
+  const set = unlockedSet || getUnlockedSet(unlocked);
+  const stats = { common:{total:0,unlocked:0}, rare:{total:0,unlocked:0}, epic:{total:0,unlocked:0}, legendary:{total:0,unlocked:0} };
+  ACHIEVEMENTS.forEach(a => { stats[a.rarity].total++; if (set.has(a.id)) stats[a.rarity].unlocked++; });
+  return stats;
+}
+
+function getFilteredAchievements() {
+  const mySet = getUnlockedSet(unlocked);
+  const friendSet = friendData ? friendData.unlockedSet : null;
+
+  return ACHIEVEMENTS.filter(a => {
+    if (currentCategory !== 'all' && a.category !== currentCategory) return false;
+    if (!compareMode) {
+      if (currentStatus === 'unlocked' && !mySet.has(a.id)) return false;
+      if (currentStatus === 'locked' && mySet.has(a.id)) return false;
+    }
+    return true;
+  });
+}
+
+function formatDate(ts) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function getShareUrl(code) {
+  const url = new URL(window.location.href.split('?')[0]);
+  url.searchParams.set('share', code);
+  return url.toString();
+}
+
+function getChallengeUrl(code) {
+  const url = new URL(window.location.href.split('?')[0]);
+  url.searchParams.set('challenge', code);
+  return url.toString();
+}
+
+// ============================================================
+// Toast
+// ============================================================
+let toastTimer;
+function showToast(msg, duration) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), duration || 2000);
+}
+
+// ============================================================
+// 渲染函数
+// ============================================================
+function renderDashboard() {
+  const mySet = getUnlockedSet(unlocked);
+  const total = ACHIEVEMENTS.length;
+  const unlockedCount = getUnlockedCount();
+  const pct = Math.round((unlockedCount / total) * 100);
+  const stats = getRarityStats();
+
+  let html = `
+    <div class="dash-card full">
+      <div class="label">🎯 总完成度</div>
+      <div class="value">${unlockedCount} / ${total} <span style="font-size:0.5em;color:var(--text-dim)">(${pct}%)</span></div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" style="width:${pct}%"></div>
+      </div>
+    </div>
+    <div class="dash-card">
+      <div class="label">📂 分类进度</div>
+      <div class="category-mini-bars">
+        ${CATEGORIES.map(c => {
+          const cp = getCategoryProgress(c.key, mySet);
+          return `
+            <div class="cat-mini ${currentCategory === c.key ? 'active' : ''}" onclick="filterByCategory('${c.key}')">
+              <span class="cat-icon">${c.icon}</span>
+              <div class="cat-name">${c.name}</div>
+              <div class="cat-bar-outer"><div class="cat-bar-inner" style="width:${cp}%"></div></div>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div class="dash-card">
+      <div class="label">💎 稀有度分布</div>
+      <div class="rarity-stats">
+        ${['legendary','epic','rare','common'].map(r => {
+          const s = stats[r];
+          return `
+            <div class="rarity-stat">
+              <span class="r-dot" style="background:${RARITY[r].color}"></span>
+              <span>${RARITY[r].name}</span>
+              <span class="r-count">${s.unlocked}/${s.total}</span>
+            </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+
+  document.getElementById('dashboard').innerHTML = html;
+}
+
+function renderCatTabs() {
+  const tabs = document.getElementById('catTabs');
+  tabs.innerHTML = `
+    <div class="cat-tab ${currentCategory === 'all' ? 'active' : ''}" onclick="filterByCategory('all')">🌍 全部</div>
+    ${CATEGORIES.map(c => `
+      <div class="cat-tab ${currentCategory === c.key ? 'active' : ''}" onclick="filterByCategory('${c.key}')">
+        ${c.icon} ${c.name}
+      </div>
+    `).join('')}`;
+}
+
+function getCardCompareClass(a, mySet, friendSet) {
+  if (!compareMode || !friendSet) return '';
+  const iHave = mySet.has(a.id);
+  const fHas = friendSet.has(a.id);
+  if (iHave && fHas) return 'compare-both';
+  if (iHave) return 'compare-me-only';
+  if (fHas) return 'compare-friend-only';
+  return 'compare-neither';
+}
+
+function renderGrid() {
+  const filtered = getFilteredAchievements();
+  const grid = document.getElementById('achievementGrid');
+  const legend = document.getElementById('compareLegend');
+  const mySet = getUnlockedSet(unlocked);
+  const friendSet = friendData ? friendData.unlockedSet : null;
+
+  legend.style.display = compareMode ? 'flex' : 'none';
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state"><span class="empty-icon">🔍</span><p>没有找到匹配的成就</p></div>`;
+    return;
+  }
+
+  const activeChallenges = challenges.filter(c => !c.done);
+  const challengeAids = new Set(activeChallenges.map(c => c.aid));
+
+  grid.innerHTML = filtered.map(a => {
+    const isUnlocked = mySet.has(a.id);
+    const isFriendUnlocked = friendSet ? friendSet.has(a.id) : false;
+    const compareClass = getCardCompareClass(a, mySet, friendSet);
+    const rInfo = RARITY[a.rarity];
+    const hasChallenge = challengeAids.has(a.id);
+
+    // 在对比模式下，显示双方状态
+    let statusIcon = '';
+    if (compareMode && friendSet) {
+      if (isUnlocked && isFriendUnlocked) statusIcon = '<span style="position:absolute;top:4px;right:4px;font-size:0.7em">🤝</span>';
+      else if (isUnlocked) statusIcon = '<span style="position:absolute;top:4px;right:4px;font-size:0.7em">🟢</span>';
+      else if (isFriendUnlocked) statusIcon = '<span style="position:absolute;top:4px;right:4px;font-size:0.7em">🟡</span>';
+    }
+
+    return `
+      <div class="achievement-card rarity-${a.rarity} ${isUnlocked ? 'unlocked' : ''} ${compareClass}"
+           data-id="${a.id}"
+           onclick="${compareMode ? 'compareClick' : 'toggleAchievement'}('${a.id}')"
+           oncontextmenu="openModal('${a.id}'); return false;"
+           title="${compareMode ? '对比模式' : '左键切换解锁状态 | 右键查看详情'}">
+        <span class="unlock-badge">✅</span>
+        ${hasChallenge ? '<span class="card-challenge-badge">⚔️</span>' : ''}
+        ${statusIcon}
+        <span class="card-icon">${a.icon}</span>
+        <div class="card-name">${a.name}</div>
+        <div class="card-desc">${a.desc}</div>
+        <span class="card-rarity">${rInfo.name}</span>
+        <div class="card-percent">${a.percentage}% 玩家拥有</div>
+      </div>`;
+  }).join('');
+}
+
+function renderStatusBtns() {
+  document.querySelectorAll('.status-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.status === currentStatus);
+  });
+}
+
+function renderChallenges() {
+  const section = document.getElementById('challengeSection');
+  const list = document.getElementById('challengeList');
+  if (challenges.length === 0) {
+    section.style.display = 'none';
+    return;
+  }
+  section.style.display = 'block';
+  const active = challenges.filter(c => !c.done);
+  const done = challenges.filter(c => c.done);
+  let html = '';
+
+  [...active, ...done].forEach(c => {
+    const a = ACHIEVEMENTS.find(x => x.id === c.aid);
+    if (!a) return;
+    html += `
+      <div class="challenge-card">
+        <span class="cc-icon">${a.icon}</span>
+        <div class="cc-info">
+          <div class="cc-name">${a.name}</div>
+          <div class="cc-detail">${c.msg ? '💬 ' + c.msg : ''} 来自 ${c.from} · ${formatDate(c.ts)}</div>
+        </div>
+        <span class="cc-status ${c.done ? 'done' : 'pending'}">${c.done ? '✅ 已完成' : '⏳ 挑战中'}</span>
+      </div>`;
+  });
+
+  list.innerHTML = html || '<div class="no-challenges">暂无挑战</div>';
+}
+
+function refreshAll() {
+  renderDashboard();
+  renderCatTabs();
+  renderStatusBtns();
+  renderGrid();
+  renderChallenges();
+  renderFriendBar();
+  renderMyNickname();
+}
+
+// ============================================================
+// 好友模式
+// ============================================================
+function renderFriendBar() {
+  const bar = document.getElementById('friendBar');
+  if (friendData) {
+    bar.classList.add('show');
+    document.getElementById('fbName').textContent = `👤 ${friendData.nickname} 的成就面板`;
+    const count = friendData.unlockedSet.size;
+    const pct = Math.round((count / ACHIEVEMENTS.length) * 100);
+    document.getElementById('fbStats').textContent = `已解锁 ${count}/${ACHIEVEMENTS.length} (${pct}%)`;
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+function renderMyNickname() {
+  const el = document.getElementById('myNickname');
+  if (myNickname) {
+    el.textContent = `🎮 ${myNickname}`;
+  } else {
+    el.textContent = '点击「分享我的成就」设置昵称';
+  }
+}
+
+function enterFriendMode(nickname, unlockedIds, shareCode) {
+  friendData = {
+    nickname: nickname,
+    unlockedSet: new Set(unlockedIds),
+    shareCode: shareCode || ''  // 保存原始分享码用于后续刷新
+  };
+  compareMode = false;
+  document.getElementById('compareLegend').style.display = 'none';
+  // 检查是否已是好友
+  const isFriend = friends.some(f => f.nickname === nickname);
+  document.getElementById('fbAddBtn').style.display = isFriend ? 'none' : 'inline-block';
+  refreshAll();
+  showToast(`👤 正在查看 ${nickname} 的成就面板`);
+}
+
+function addCurrentFriend() {
+  if (!friendData) { showToast('请先查看好友成就'); return; }
+  // 检查重复
+  if (friends.some(f => f.nickname === friendData.nickname)) {
+    showToast('⚠️ 该好友已在列表中');
+    return;
+  }
+  friends.push({
+    nickname: friendData.nickname,
+    unlockedIds: [...friendData.unlockedSet],
+    shareCode: friendData.shareCode || '',
+    addedAt: Date.now(),
+    updatedAt: Date.now()
+  });
+  saveFriends(friends);
+  document.getElementById('fbAddBtn').style.display = 'none';
+  refreshFriendsList();
+  showToast(`✅ 已添加 ${friendData.nickname} 为好友`);
+}
+
+function removeFriend(index) {
+  const f = friends[index];
+  if (!confirm(`确定要删除好友「${f.nickname}」吗？`)) return;
+  friends.splice(index, 1);
+  saveFriends(friends);
+  // 如果正在查看这个好友，退出
+  if (friendData && friendData.nickname === f.nickname) {
+    leaveFriendMode();
+  }
+  refreshFriendsList();
+  showToast(`已删除好友：${f.nickname}`);
+}
+
+function viewFriend(index) {
+  const f = friends[index];
+  enterFriendMode(f.nickname, f.unlockedIds, f.shareCode);
+}
+
+function refreshFriend(index) {
+  const f = friends[index];
+  const newCode = prompt(`请粘贴 ${f.nickname} 的最新分享链接或分享码：\n\n（好友需要重新生成分享链接发给你）`, f.shareCode || '');
+  if (!newCode) return;
+  let code = newCode.trim();
+  try { const url = new URL(code); const sc = url.searchParams.get('share'); if (sc) code = sc; } catch {}
+  const data = ShareCode.decode(code);
+  if (!data) { showToast('❌ 无效的分享码'); return; }
+  f.unlockedIds = data.unlockedIds;
+  f.shareCode = newCode.trim();
+  f.updatedAt = Date.now();
+  saveFriends(friends);
+  refreshFriendsList();
+  // 如果正在查看这个好友，刷新面板
+  if (friendData && friendData.nickname === f.nickname) {
+    enterFriendMode(f.nickname, f.unlockedIds, f.shareCode);
+  }
+  showToast(`🔄 已更新 ${f.nickname} 的数据`);
+}
+
+function refreshFriendsList() {
+  const grid = document.getElementById('friendsGrid');
+  const count = document.getElementById('friendsCount');
+  const noFriends = document.getElementById('noFriends');
+  count.textContent = friends.length;
+
+  if (friends.length === 0) {
+    grid.innerHTML = '';
+    noFriends.style.display = 'block';
+    return;
+  }
+  noFriends.style.display = 'none';
+
+  grid.innerHTML = friends.map((f, i) => {
+    const setId = new Set(f.unlockedIds);
+    const count = setId.size;
+    const pct = Math.round((count / ACHIEVEMENTS.length) * 100);
+    const daysAgo = Math.floor((Date.now() - f.updatedAt) / 86400000);
+    const updatedStr = daysAgo === 0 ? '今天更新' : daysAgo === 1 ? '昨天更新' : `${daysAgo}天前更新`;
+    return `
+      <div class="friend-card" onclick="viewFriend(${i})">
+        <span class="fc-avatar">👤</span>
+        <div class="fc-info">
+          <div class="fc-name">${f.nickname}</div>
+          <div class="fc-progress">${count}/${ACHIEVEMENTS.length} (${pct}%)</div>
+          <div class="fc-bar-outer"><div class="fc-bar-inner" style="width:${pct}%"></div></div>
+          <div class="fc-updated">${updatedStr}</div>
+        </div>
+        <div class="fc-actions" onclick="event.stopPropagation()">
+          <button class="fc-btn" onclick="refreshFriend(${i})" title="刷新好友数据">🔄</button>
+          <button class="fc-btn fc-remove" onclick="removeFriend(${i})" title="删除好友">✕</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function enterCompareMode() {
+  if (!friendData) { showToast('请先查看好友成就'); return; }
+  compareMode = !compareMode;
+  document.getElementById('compareLegend').style.display = compareMode ? 'flex' : 'none';
+  if (!compareMode) currentStatus = 'all';
+  refreshAll();
+  if (compareMode) {
+    const myCount = getUnlockedCount();
+    const fCount = friendData.unlockedSet.size;
+    const both = ACHIEVEMENTS.filter(a => getUnlockedSet(unlocked).has(a.id) && friendData.unlockedSet.has(a.id)).length;
+    showToast(`⚖️ 对比模式：你${myCount} | ${friendData.nickname}${fCount} | 共同${both}`, 3000);
+  }
+}
+
+function leaveFriendMode() {
+  friendData = null;
+  compareMode = false;
+  document.getElementById('compareLegend').style.display = 'none';
+  currentStatus = 'all';
+  refreshAll();
+  refreshFriendsList();
+  showToast('已退出好友模式');
+}
+
+function compareClick(id) {
+  // 对比模式下左键查看详情
+  openModal(id);
+}
+
+// ============================================================
+// 交互逻辑
+// ============================================================
+function toggleAchievement(id) {
+  const wasUnlocked = !!unlocked[id];
+  if (wasUnlocked) { delete unlocked[id]; }
+  else { unlocked[id] = Date.now(); }
+  saveUnlocked(unlocked);
+  ChallengeSystem.checkAll();
+
+  if (!wasUnlocked) {
+    setTimeout(() => {
+      const card = document.querySelector(`[data-id="${id}"]`);
+      if (card) { card.classList.add('just-unlocked'); setTimeout(() => card.classList.remove('just-unlocked'), 600); }
+    }, 50);
+  }
+
+  if (currentModalId === id) updateModalButton();
+  refreshAll();
+  const a = ACHIEVEMENTS.find(a => a.id === id);
+  showToast(wasUnlocked ? `🔒 已锁定：${a.name}` : `✅ 已解锁：${a.name}`);
+}
+
+function filterByCategory(key) { currentCategory = key; refreshAll(); }
+function filterByStatus(status) { currentStatus = status; if (status !== 'all') compareMode = false; refreshAll(); }
+
+// ============================================================
+// 弹窗逻辑
+// ============================================================
+function openModal(id) {
+  currentModalId = id;
+  const a = ACHIEVEMENTS.find(a => a.id === id);
+  if (!a) return;
+  const rInfo = RARITY[a.rarity];
+  const isUnlocked = !!unlocked[id];
+
+  document.getElementById('modalIcon').textContent = a.icon;
+  document.getElementById('modalName').textContent = a.name;
+  document.getElementById('modalDesc').textContent = a.desc;
+  document.getElementById('modalRarity').innerHTML = `<span style="color:${rInfo.color}">${rInfo.name}</span>`;
+  document.getElementById('modalPercent').textContent = `${a.percentage}%`;
+  document.getElementById('modal').className = `modal ${isUnlocked ? 'unlocked' : ''}`;
+
+  updateModalButton();
+
+  // 显示解锁时间
+  if (unlocked[id]) {
+    document.getElementById('modalDesc').textContent += `\n\n📅 解锁时间：${formatDate(unlocked[id])}`;
+  }
+
+  // 挑战按钮（在好友模式且该成就自己未解锁时显示）
+  const challengeBtn = document.getElementById('modalChallengeBtn');
+  if (friendData && !isUnlocked && friendData.unlockedSet.has(id)) {
+    challengeBtn.style.display = 'block';
+    challengeBtn.textContent = `⚔️ 挑战「${a.name}」· ${friendData.nickname}已解锁`;
+    challengeBtn.onclick = () => { closeModal(); createChallengeForAchievement(id); };
+  } else if (!friendData && !isUnlocked) {
+    challengeBtn.style.display = 'block';
+    challengeBtn.textContent = `⚔️ 向好友发起此挑战`;
+    challengeBtn.onclick = () => { closeModal(); createChallengeForAchievement(id); };
+  } else {
+    challengeBtn.style.display = 'none';
+  }
+
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('open');
+  currentModalId = null;
+}
+
+function updateModalButton() {
+  const btn = document.getElementById('modalToggleBtn');
+  if (!currentModalId) return;
+  const isUnlocked = !!unlocked[currentModalId];
+  btn.textContent = isUnlocked ? '🔒 锁定此成就' : '✅ 解锁此成就';
+  btn.className = `btn-toggle ${isUnlocked ? 'unlock' : 'lock'}`;
+}
+
+function toggleFromModal() { if (currentModalId) toggleAchievement(currentModalId); }
+function challengeFromModal() {
+  if (currentModalId) {
+    const id = currentModalId;
+    closeModal();
+    createChallengeForAchievement(id);
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeSharePanel(); closeChallengePanel(); } });
+
+// ============================================================
+// 分享面板
+// ============================================================
+let sharePanelMode = 'share'; // 'share' | 'import'
+let currentShareCode = '';
+
+function openSharePanel(mode) {
+  sharePanelMode = mode || 'share';
+  currentShareCode = '';
+  document.getElementById('shareTitle').textContent = sharePanelMode === 'import' ? '📥 查看好友成就' : '🔗 分享我的成就';
+  document.getElementById('shareNickSection').style.display = sharePanelMode === 'share' ? 'block' : 'none';
+  document.getElementById('shareLinkSection').style.display = 'none';
+  document.getElementById('shareImportSection').style.display = sharePanelMode === 'import' ? 'block' : 'none';
+  document.getElementById('qrCanvas').style.display = 'none';
+
+  if (sharePanelMode === 'share') {
+    document.getElementById('nicknameInput').value = myNickname;
+    if (myNickname) generateShareCode();
+  } else {
+    document.getElementById('shareCodeInput').value = '';
+  }
+
+  document.getElementById('shareOverlay').classList.add('open');
+}
+
+function closeSharePanel(e) {
+  if (e && e.target !== document.getElementById('shareOverlay')) return;
+  document.getElementById('shareOverlay').classList.remove('open');
+}
+
+function onNicknameChange() {
+  const name = document.getElementById('nicknameInput').value.trim();
+  if (name) generateShareCode();
+  else document.getElementById('shareLinkSection').style.display = 'none';
+}
+
+function generateShareCode() {
+  const name = document.getElementById('nicknameInput').value.trim();
+  if (!name || getUnlockedCount() === 0) {
+    if (getUnlockedCount() === 0) showToast('⚠️ 你还没有解锁任何成就');
+    return;
+  }
+  myNickname = name;
+  saveNickname(name);
+  renderMyNickname();
+
+  const unlockedIds = Object.keys(unlocked).filter(id => unlocked[id]);
+  currentShareCode = ShareCode.encode(name, unlockedIds);
+  const url = getShareUrl(currentShareCode);
+
+  document.getElementById('shareLinkInput').value = url;
+  document.getElementById('shareLinkSection').style.display = 'block';
+  document.getElementById('qrCanvas').style.display = 'none';
+}
+
+function copyShareLink() {
+  const input = document.getElementById('shareLinkInput');
+  input.select();
+  document.execCommand('copy');
+  // 同时尝试 clipboard API
+  navigator.clipboard?.writeText(input.value).catch(() => {});
+  showToast('📋 链接已复制！发送给好友即可');
+}
+
+async function shareNative() {
+  const url = document.getElementById('shareLinkInput').value;
+  if (navigator.share) {
+    try { await navigator.share({ title: '地球Online成就系统', text: `查看 ${myNickname} 的地球Online成就！`, url: url }); }
+    catch {}
+  } else {
+    copyShareLink();
+    showToast('📋 系统分享不可用，链接已复制');
+  }
+}
+
+function generateQR() {
+  const url = document.getElementById('shareLinkInput').value;
+  const canvas = document.getElementById('qrCanvas');
+  canvas.style.display = 'block';
+  drawQRCode(canvas, url);
+  showToast('📱 二维码已生成，截图分享给好友');
+}
+
+function importShareCode() {
+  let input = document.getElementById('shareCodeInput').value.trim();
+  if (!input) { showToast('请粘贴分享链接或分享码'); return; }
+
+  // 尝试从 URL 中提取 share 参数
+  try {
+    const url = new URL(input);
+    const code = url.searchParams.get('share');
+    if (code) input = code;
+  } catch {}
+
+  const data = ShareCode.decode(input);
+  if (!data) { showToast('❌ 无效的分享码，请检查后重试'); return; }
+
+  closeSharePanel();
+  enterFriendMode(data.nickname, data.unlockedIds, input);
+}
+
+// ============================================================
+// 挑战面板
+// ============================================================
+let challengeTargetId = null;
+
+function openChallengePanel() {
+  challengeTargetId = null;
+  document.getElementById('challengeCreateSection').style.display = 'none';
+  document.getElementById('challengeLinkBox').style.display = 'none';
+
+  // 列出所有未解锁的成就
+  const mySet = getUnlockedSet(unlocked);
+  const locked = ACHIEVEMENTS.filter(a => !mySet.has(a.id));
+  const list = document.getElementById('challengeTargetList');
+
+  if (locked.length === 0) {
+    list.innerHTML = '<p style="text-align:center;color:var(--common);padding:20px">🎉 太厉害了！你已解锁全部成就！</p>';
+  } else {
+    // 按稀有度分组
+    const groups = { legendary:[], epic:[], rare:[], common:[] };
+    locked.forEach(a => groups[a.rarity].push(a));
+    list.innerHTML = ['legendary','epic','rare','common'].map(r =>
+      groups[r].map(a => `
+        <div class="challenge-card" onclick="selectChallengeTarget('${a.id}')" style="cursor:pointer">
+          <span class="cc-icon">${a.icon}</span>
+          <div class="cc-info">
+            <div class="cc-name">${a.name}</div>
+            <div class="cc-detail">${RARITY[a.rarity].name} · ${a.percentage}% 玩家拥有</div>
+          </div>
+          <span style="color:var(--text-dim)">选择 ›</span>
+        </div>`).join('')
+    ).join('');
+  }
+
+  document.getElementById('challengeOverlay').classList.add('open');
+}
+
+function closeChallengePanel(e) {
+  if (e && e.target !== document.getElementById('challengeOverlay')) return;
+  document.getElementById('challengeOverlay').classList.remove('open');
+}
+
+function selectChallengeTarget(id) {
+  challengeTargetId = id;
+  const a = ACHIEVEMENTS.find(x => x.id === id);
+  document.getElementById('challengeTargetName').textContent = `${a.icon} ${a.name} — ${a.desc}`;
+  document.getElementById('challengeCreateSection').style.display = 'block';
+  document.getElementById('challengeLinkBox').style.display = 'none';
+  document.getElementById('challengeMsgInput').value = '';
+}
+
+function createChallengeForAchievement(id) {
+  challengeTargetId = id;
+  openChallengePanel();
+  setTimeout(() => selectChallengeTarget(id), 100);
+}
+
+function createChallenge() {
+  if (!challengeTargetId) return;
+  if (!myNickname) { showToast('⚠️ 请先在分享面板设置昵称'); return; }
+
+  const msg = document.getElementById('challengeMsgInput').value.trim();
+  const code = ChallengeSystem.createChallenge(challengeTargetId, myNickname, msg);
+  const url = getChallengeUrl(code);
+
+  const linkBox = document.getElementById('challengeLinkBox');
+  linkBox.style.display = 'flex';
+  document.getElementById('challengeLinkInput').value = url;
+
+  // 自己也接受这个挑战
+  const challengeData = ChallengeSystem.parseChallenge(code);
+  if (challengeData) ChallengeSystem.accept(challengeData);
+  refreshAll();
+
+  showToast('⚔️ 挑战已创建！分享链接给好友');
+}
+
+function copyChallengeLink() {
+  const input = document.getElementById('challengeLinkInput');
+  input.select();
+  document.execCommand('copy');
+  navigator.clipboard?.writeText(input.value).catch(() => {});
+  showToast('📋 挑战链接已复制！');
+}
+
+// ============================================================
+// 数据管理
+// ============================================================
+function exportData() {
+  const data = {
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    nickname: myNickname,
+    unlocked: unlocked,
+    challenges: challenges,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `地球Online成就_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 数据已导出');
+}
+
+function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.unlocked || typeof data.unlocked !== 'object') throw new Error('格式错误');
+      const merged = { ...unlocked };
+      for (const [id, ts] of Object.entries(data.unlocked)) {
+        if (!merged[id] || (ts && merged[id] && ts < merged[id])) merged[id] = ts;
+      }
+      unlocked = merged;
+      saveUnlocked(unlocked);
+      if (data.nickname && !myNickname) { myNickname = data.nickname; saveNickname(myNickname); }
+      if (data.challenges) { challenges = data.challenges; saveChallenges(challenges); }
+      ChallengeSystem.checkAll();
+      refreshAll();
+      showToast(`📤 已导入 ${Object.keys(data.unlocked).length} 条成就记录`);
+    } catch { showToast('❌ 文件格式不正确'); }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+function resetAll() {
+  if (confirm('⚠️ 确定要重置所有成就进度吗？\n\n此操作不可撤销！建议先导出备份。')) {
+    if (confirm('再次确认：真的要清除所有已解锁的成就吗？')) {
+      unlocked = {};
+      saveUnlocked(unlocked);
+      challenges = [];
+      saveChallenges(challenges);
+      friendData = null;
+      compareMode = false;
+      currentCategory = 'all';
+      currentStatus = 'all';
+      refreshAll();
+      showToast('🔄 所有进度已重置');
+    }
+  }
+}
+
+// ============================================================
+// 简易二维码生成器（Canvas 绘制）
+// ============================================================
+function drawQRCode(canvas, text) {
+  const ctx = canvas.getContext('2d');
+  const size = canvas.width;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+
+  // 使用简单的方格模拟（真正的 QR 码结构）
+  // 对于分享链接，使用数据 URI 方案：直接将文本编码为方格图案
+  // 这里用一个折中方案：以伪 QR 码风格绘制，核心是视觉可辨识
+
+  const modules = 21; // Version 1: 21x21
+  const moduleSize = Math.floor(size / (modules + 8));
+  const offset = Math.floor((size - modules * moduleSize) / 2);
+
+  // 构建 QR 矩阵（简化版 Version 1, Level L）
+  const matrix = buildQRMatrix(text, modules);
+
+  // 绘制模块
+  ctx.fillStyle = '#000000';
+  for (let r = 0; r < modules; r++) {
+    for (let c = 0; c < modules; c++) {
+      if (matrix[r][c]) {
+        ctx.fillRect(offset + c * moduleSize, offset + r * moduleSize, moduleSize, moduleSize);
+      }
+    }
+  }
+}
+
+function buildQRMatrix(data, size) {
+  // 初始化矩阵
+  const m = Array.from({ length: size }, () => new Uint8Array(size));
+
+  // 放置定位图案（三个角）
+  function placeFinder(r0, c0) {
+    for (let r = -1; r <= 7; r++) {
+      for (let c = -1; c <= 7; c++) {
+        const rr = r0 + r, cc = c0 + c;
+        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+        if (r === -1 || r === 7 || c === -1 || c === 7 ||
+            (r >= 0 && r <= 6 && c >= 0 && c <= 6 && !(r >= 2 && r <= 4 && c >= 2 && c <= 4))) {
+          m[rr][cc] = 1;
+        }
+      }
+    }
+  }
+  placeFinder(0, 0);
+  placeFinder(0, size - 7);
+  placeFinder(size - 7, 0);
+
+  // 时序图案
+  for (let i = 8; i < size - 8; i++) {
+    m[6][i] = (i % 2 === 0) ? 1 : 0;
+    m[i][6] = (i % 2 === 0) ? 1 : 0;
+  }
+
+  // 将数据编码为二进制
+  const bits = encodeQRData(data, size);
+
+  // 从右下角开始填充数据（zigzag）
+  let bitIdx = 0;
+  let col = size - 1;
+  let goingUp = true;
+
+  function canPlace(r, c) {
+    if (r < 0 || r >= size || c < 0 || c >= size) return false;
+    return m[r][c] === 0; // 未被占用
+  }
+
+  while (col > 0 && bitIdx < bits.length) {
+    if (col === 6) col--; // 跳过时序列
+    const cols = [col, col - 1];
+    const rows = goingUp
+      ? [size - 1, size - 2, size - 3, size - 4, size - 5, size - 6, size - 7, size - 8,
+         size - 9, size - 10, size - 11, size - 12, size - 13, size - 14, size - 15, size - 16,
+         size - 17, size - 18, size - 19, size - 20, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+         12, 13, 14, 15, 16, 17, 18, 19, 20]
+      : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+         size - 1, size - 2, size - 3, size - 4, size - 5, size - 6, size - 7, size - 8,
+         size - 9, size - 10, size - 11, size - 12, size - 13, size - 14, size - 15, size - 16,
+         size - 17, size - 18, size - 19, size - 20];
+
+    for (const c of cols) {
+      for (const r of rows) {
+        if (canPlace(r, c) && bitIdx < bits.length) {
+          m[r][c] = bits[bitIdx] ? 1 : 0;
+          bitIdx++;
+        }
+      }
+    }
+    col -= 2;
+    goingUp = !goingUp;
+  }
+
+  return m;
+}
+
+function encodeQRData(text, size) {
+  // 字节模式编码
+  const data = new TextEncoder().encode(text);
+  const bits = [];
+
+  // 模式指示符：字节模式 = 0100
+  bits.push(0, 1, 0, 0);
+  // 字符计数（8位，Version 1）
+  const count = data.length;
+  for (let i = 7; i >= 0; i--) bits.push((count >> i) & 1);
+  // 数据
+  for (const byte of data) {
+    for (let i = 7; i >= 0; i--) bits.push((byte >> i) & 1);
+  }
+  // 终止符（最多4位0）
+  const termLen = Math.min(4, 152 - bits.length);
+  for (let i = 0; i < termLen; i++) bits.push(0);
+  // 补零到8的倍数
+  while (bits.length % 8) bits.push(0);
+  // 填充字节
+  const padBytes = [0xEC, 0x11];
+  let padIdx = 0;
+  while (bits.length < 152) {
+    const b = padBytes[padIdx % 2];
+    for (let i = 7; i >= 0; i--) bits.push((b >> i) & 1);
+    padIdx++;
+  }
+
+  return bits.slice(0, 208); // Version 1 max
+}
+
+// ============================================================
+// PWA 安装
+// ============================================================
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+
+function installPWA() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      document.getElementById('installBanner').classList.remove('show');
+    });
+  } else {
+    showToast('📲 请使用 Safari「分享」→「添加到主屏幕」');
+  }
+}
+
+function dismissInstall() {
+  document.getElementById('installBanner').classList.remove('show');
+}
+
+// 检测是否已在 PWA 模式
+if (window.matchMedia('(display-mode: standalone)').matches) {
+  document.body.classList.add('pwa-mode');
+}
+
+// 注册 Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ============================================================
+// URL 参数解析（分享/挑战链接）
+// ============================================================
+function parseURLParams() {
+  const params = new URLSearchParams(window.location.search);
+  const shareCode = params.get('share');
+  const challengeCode = params.get('challenge');
+
+  if (challengeCode) {
+    const data = ChallengeSystem.parseChallenge(challengeCode);
+    if (data) {
+      if (ChallengeSystem.accept(data)) {
+        const a = ACHIEVEMENTS.find(x => x.id === data.aid);
+        showToast(`⚔️ 已接受来自 ${data.from} 的挑战：${a ? a.name : data.aid}`, 4000);
+      }
+      refreshAll();
+    }
+    // 清除 URL 参数
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+
+  if (shareCode) {
+    const data = ShareCode.decode(shareCode);
+    if (data) {
+      enterFriendMode(data.nickname, data.unlockedIds, shareCode);
+    }
+    // 不清除 URL，让用户可以刷新或分享
+  }
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+function init() {
+  ChallengeSystem.checkAll();
+  refreshAll();
+  refreshFriendsList();
+
+  // 检查未完成的挑战
+  const active = challenges.filter(c => !c.done);
+  if (active.length > 0) {
+    setTimeout(() => showToast(`⚔️ 你有 ${active.length} 个活跃挑战`, 3000), 1000);
+  }
+
+  // 解析 URL 参数
+  parseURLParams();
+
+  console.log(`🌍 地球Online成就系统 v2 已就绪`);
+  console.log(`   ${ACHIEVEMENTS.length} 个成就 | ${CATEGORIES.length} 个分类 | ${getUnlockedCount()} 已解锁`);
+  console.log(`   ${challenges.filter(c=>!c.done).length} 个活跃挑战 | PWA: ${'serviceWorker' in navigator ? '✅' : '❌'}`);
+  console.log('   左键卡片：切换解锁 | 右键卡片：查看详情 | 分享码模式');
+}
+
+init();
+</script>
+
+</body>
+</html>
